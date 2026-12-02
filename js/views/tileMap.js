@@ -10,7 +10,9 @@
 //         Below it, all 52 states ranked by the same measure as thin bars, with a line
 //         for the US rate; selected states are highlighted and kept scrolled into view.
 //         Selected states: cased outline (dark line on a white band, visible on every shade);
-//         neighbors included by "+ Neighbors": the same, dashed.
+//         neighbors included by "+ Neighbors": the same, dashed. While "+ Neighbors" is on,
+//         hovering a state instantly spotlights it and its real neighbors (from states.csv),
+//         and a note by the title says touching tiles aren't always neighbors.
 //         "Select regions" outlines the 4 Census regions; hovering fills one; clicking
 //         picks it and switches the mode off (Shift-click picks several, mode stays on).
 // Reads:  select(["region"]) (the view ignores its own region filter, so every state
@@ -88,6 +90,8 @@ const MEASURES = {
 export function create(el, { data, actions, hover }) {
   const SOURCE = "tileMap";
   const body = setupPanel(el, "C. States");
+  // Shown only while "+ Neighbors" is on.
+  const nbrNote = d3.select(el).select(".panel-header").append("span").attr("class", "panel-note tm-nbr-note");
 
   // ----- Toolbar -----
   const root = d3.select(body).classed("tm-body", true);
@@ -119,7 +123,9 @@ export function create(el, { data, actions, hover }) {
   let model = null;
   let geo = null;            // tile grid geometry from the last draw
   let regionMode = false;
-  let lastPickedKey = "";
+  let prevPicked = new Set();   // selection at the last draw, to see what was just added
+  let focusCode = null;         // the state the ranked list centers on
+  let lastFocusKey = "";
   let hoverKey = null;       // state code, or "region:<name>"
   let hoverTimer = null;
   let lastPointer = null;
@@ -244,6 +250,12 @@ export function create(el, { data, actions, hover }) {
     hover.clear(SOURCE);
   }
   function styleHover() {
+    // With "+ Neighbors" on, hovering a state spotlights it and its real neighbors at once
+    // (everything else washes out); the tooltip still waits for HOVER_DELAY.
+    const hovered = model && model.withNeighbors && !regionMode ? model.byCode.get(hoverKey) : null;
+    const spot = hovered ? new Set([hovered.code, ...hovered.neighbors]) : null;
+    gTiles.classed("has-spot", !!spot);
+    gTiles.selectAll("g.tile").classed("is-spot", (d) => !!spot && spot.has(d.code));
     gTiles.selectAll("g.tile").classed("is-hover", (d) => d.code === hoverKey);
     listRows.selectAll(".rk-row").classed("is-hover", (d) => d.code === hoverKey);
     gRegions.classed("has-hover", !!hoverKey && hoverKey.startsWith("region:"));
@@ -439,6 +451,8 @@ export function create(el, { data, actions, hover }) {
     ];
     box.append("div").attr("class", "lg-ticks").selectAll("span").data(ticks).join("span")
       .attr("class", (d) => `lg-tick ${d.cls}`).style("left", (d) => `${pos(d.v) * 100}%`).text((d) => d.text);
+    row.append("span").attr("class", "lg-note").text("log scale")
+      .attr("title", "Each equal step in shade is about the same multiple (e.g. ×2), not the same difference.");
   }
 
   // ----- Ranked list -----
@@ -482,19 +496,32 @@ export function create(el, { data, actions, hover }) {
       .call((r) => r.select(".rk-val").text((d) => m.fmt(d.value)))
       .order();
 
-    // Keep the first selected state in view; the key includes ranks, so the list also
-    // follows a selected state that moves when other filters change.
-    const picked = ranked.filter((d) => d.picked || d.neighbor);
-    const key = picked.map((d) => `${d.code}${d.rank}`).join(",") + "|" + model.measure;
-    if (key !== lastPickedKey) {
-      lastPickedKey = key;
-      const first = ranked.find((d) => d.picked);
-      if (first) {
-        const node = listRows.selectAll("button.rk-row").filter((d) => d.code === first.code).node();
-        const box = list.node();
-        box.scrollTop = Math.max(0, node.offsetTop - box.clientHeight / 2 + node.offsetHeight / 2);
-      }
+    // Which state the list centers on:
+    //   one state just added (click, Shift-click, filter bar) -> that state
+    //   several added at once (drag-select, region pick)      -> the highest-ranked of them
+    //   nothing added, focus still selected                    -> keep it
+    //   focus removed                                          -> the highest-ranked selected
+    //   nothing selected any more                              -> scroll back to the top
+    const pickedNow = model.pickedCodes;
+    const added = pickedNow.filter((c) => !prevPicked.has(c));
+    const rankOf = (c) => model.byCode.get(c).rank;
+    const highest = (codes) => (codes.length ? codes.reduce((a, b) => (rankOf(b) < rankOf(a) ? b : a)) : null);
+    if (added.length === 1) focusCode = added[0];
+    else if (added.length > 1) focusCode = highest(added);
+    else if (!pickedNow.includes(focusCode)) focusCode = highest(pickedNow);
+    prevPicked = new Set(pickedNow);
+
+    // Scroll when the focus changes, or when it moves in the ranking (other filters, measure).
+    const key = focusCode ? `${focusCode}${rankOf(focusCode)}|${model.measure}` : "";
+    if (key && key !== lastFocusKey) {
+      const node = listRows.selectAll("button.rk-row").filter((d) => d.code === focusCode).node();
+      const box = list.node();
+      const head = listHead.node().offsetHeight;   // the sticky header covers the top rows
+      box.scrollTop = Math.max(0, node.offsetTop + node.offsetHeight / 2 - head - (box.clientHeight - head) / 2);
+    } else if (!key && lastFocusKey) {
+      list.node().scrollTop = 0;                    // everything deselected: back to the top
     }
+    lastFocusKey = key;
   }
 
   const ro = new ResizeObserver(() => drawMap());
@@ -537,6 +564,7 @@ export function create(el, { data, actions, hover }) {
 
       measureToggle.set(measure);
       nbrBtn.classed("is-on", model.withNeighbors).attr("aria-pressed", model.withNeighbors);
+      nbrNote.text(model.withNeighbors ? "Neighbors share a real border · touching tiles may not" : "");
       cancelHover();
       drawMap();
       drawLegend();

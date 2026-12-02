@@ -6,9 +6,11 @@
 //         2. Size mix: share of each period's breaches in each size class, largest
 //            (darkest) at the base. Toggle "Total people" to stack people affected instead.
 //         3. Share of breaches listing display.shareType (own dropdown; not a filter):
-//            selection (solid) vs. US (dashed). Whenever a region is picked, both lines use
-//            a 3-year rolling window (12 quarters in quarter view) so they compare fairly;
-//            points based on fewer than 10 breaches are hollow.
+//            selection (solid) vs. US (dashed). A "Per year | 3-yr rolling" toggle picks
+//            raw shares or a 3-year rolling window (12 quarters in quarter view), applied to
+//            both lines so they compare fairly. Until the user picks, it's rolling whenever
+//            a region is picked (display.shareSmooth = "auto"). Points based on fewer than
+//            10 breaches are hollow.
 // Reads:  select(["dateRange"]) for charts 1-2 (the view ignores its own period filter);
 //         chart 3 also ignores the breach-type filter (filtering to one type would make
 //         every share 0% or 100%): select(["dateRange","breachTypes"]) for the selection,
@@ -194,7 +196,9 @@ export function create(el, { data, actions, hover }) {
   const typeSelect = title3.append("select").attr("aria-label", "Breach type for the share line")
     .on("change", (event) => actions.setDisplay("shareType", event.target.value, SOURCE));
   typeSelect.selectAll("option").data(BREACH_TYPES).join("option").attr("value", (d) => d).text((d) => d);
-  const smoothNote = title3.append("span").attr("class", "tl-sub");
+  const smoothToggle = segmented(row3.node(), [
+    { value: "raw", label: "Per year" }, { value: "rolling", label: "3-yr rolling" },
+  ], (v) => actions.setDisplay("shareSmooth", v, SOURCE), "Share line smoothing");
   const legend3 = row3.append("span").attr("class", "tl-legend");
   const rows = [row1, row2, row3];
 
@@ -584,7 +588,9 @@ export function create(el, { data, actions, hover }) {
       const key = keyOf(unit);
       const rowsIn = select(["dateRange"]);
       const regionOn = state.filters.region.states.length > 0;
-      const win = regionOn ? (unit === "year" ? 3 : 12) : 1;
+      const smooth = state.display.shareSmooth === "auto"
+        ? (regionOn ? "rolling" : "raw") : state.display.shareSmooth;
+      const win = smooth === "rolling" ? (unit === "year" ? 3 : 12) : 1;
       const type = state.display.shareType;
       const usPts = shareSeries(select(["dateRange", "breachTypes", "region"]), key, periods, type, win);
       const selPts = regionOn ? shareSeries(select(["dateRange", "breachTypes"]), key, periods, type, win) : usPts;
@@ -601,7 +607,8 @@ export function create(el, { data, actions, hover }) {
       sizeToggle.set(state.display.sizeMode);
       typeSelect.property("value", type);
       title2.text(state.display.sizeMode === "mix" ? "Size mix (share of breaches)" : "People affected");
-      smoothNote.text(win > 1 ? " · 3-year rolling average" : "");
+      smoothToggle.set(smooth);
+      row3.select(".seg button").text(unit === "year" ? "Per year" : "Per quarter");
 
       const showPh = rowsIn.some((d) => d.placeholder);
       legendItems(legend1, showPh ? [

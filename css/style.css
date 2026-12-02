@@ -295,6 +295,9 @@ body {
 .tile.is-picked .tile-casing { stroke: #fff; stroke-width: 5.5; }
 .tile.is-picked .tile-outline { stroke: #111827; stroke-width: 2.5; stroke-dasharray: none; }
 .tile-label { font-weight: 600; text-anchor: middle; pointer-events: none; }
+/* Neighbor spotlight (hover with "+ Neighbors" on): everything else washes out, instantly. */
+.tm-tiles.has-spot .tile:not(.is-spot) { opacity: .35; }
+.tm-nbr-note { font-size: 11px; }
 
 .tm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11px; color: var(--muted); }
 .tm-legend .lg-title { flex-basis: 100%; color: var(--ink); font-size: 12px; font-weight: 600; }
@@ -310,6 +313,7 @@ body {
 .tm-legend .lg-tick::before { content: ""; position: absolute; top: -4px; left: 50%; width: 1px; height: 4px; background: #9ca3af; }
 .tm-legend .lg-tick.start::before { left: 0; }
 .tm-legend .lg-tick.end::before { left: 100%; }
+.tm-legend .lg-note { font-size: 10px; color: var(--muted); font-style: italic; white-space: nowrap; margin-top: -1px; }
 
 .tm-list { flex: 1 1 0; min-height: 150px; overflow-y: auto; position: relative; border-top: 1px solid var(--rule); }
 .rk-head, .rk-row { display: grid; grid-template-columns: 26px minmax(0, 128px) 1fr 46px; align-items: center; }
