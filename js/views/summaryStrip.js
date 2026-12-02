@@ -21,7 +21,7 @@ const CARDS = [
   { key: "people", label: "People affected", fmt: fmtCompact },
   { key: "median", label: "Median people per breach", fmt: fmtInt },
   { key: "vendorShare", label: "% vendor-involved", fmt: fmtPct },
-  { key: "placeholders", label: "Placeholder reports", fmt: fmtInt },
+  { key: "placeholders", label: "Potential placeholders", fmt: fmtInt },
 ];
 
 export function create(el) {

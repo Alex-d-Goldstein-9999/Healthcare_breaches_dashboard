@@ -49,3 +49,24 @@ export const SIZE_QUICK_PICKS = [
 ];
 
 export const DEFAULT_SHARE_TYPE = "Hacking/IT Incident";
+
+// U.S. Census Bureau regions (50 states + DC). Puerto Rico is not in any region.
+export const CENSUS_REGIONS = [
+  { name: "Northeast", states: ["CT", "ME", "MA", "NH", "RI", "VT", "NJ", "NY", "PA"] },
+  { name: "Midwest", states: ["IL", "IN", "MI", "OH", "WI", "IA", "KS", "MN", "MO", "NE", "ND", "SD"] },
+  { name: "South", states: ["DE", "DC", "FL", "GA", "MD", "NC", "SC", "VA", "WV",
+                            "AL", "KY", "MS", "TN", "AR", "LA", "OK", "TX"] },
+  { name: "West", states: ["AZ", "CO", "ID", "MT", "NV", "NM", "UT", "WY",
+                           "AK", "CA", "HI", "OR", "WA"] },
+];
+
+// Plain-language notes shown in the filter menus.
+export const NOTES = {
+  multiValued: "A breach can list several, so counts add up to more than the total.",
+  vendor: "Vendor involved: an outside vendor (a \"business associate\" such as a billing, IT or "
+    + "records company) was involved in the breach or reported it. The Entity filter's Business "
+    + "Associate option is narrower: only breaches a vendor reported itself.",
+  placeholders: "Reports of exactly 500 or 501 people may be placeholders: organizations sometimes report "
+    + "the minimum before they know the real count. The data can't tell us which ones are.",
+  noState: "Breaches with no state (mostly U.S. territories) appear only under All US.",
+};

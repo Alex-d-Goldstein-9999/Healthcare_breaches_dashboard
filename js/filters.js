@@ -12,7 +12,7 @@
 //   select(["dateRange"])            all filters but the period (timeline)
 //   select(["dateRange", "region"])  US baseline for the timeline's dashed line
 
-import { SIZE_QUICK_PICKS } from "./constants.js";
+import { SIZE_QUICK_PICKS, CENSUS_REGIONS } from "./constants.js";
 
 const d3 = window.d3;
 
@@ -148,28 +148,39 @@ function listLabel(values, noun) {
   return values.length <= 2 ? values.join(" or ") : `${values.length} ${noun}`;
 }
 
+// "Rhode Island", "RI, CT", "Northeast", "Northeast, West", "Northeast + NY"... "12 states".
+// "" when no state is picked.
+export function regionLabel(region, data) {
+  const codes = region.states;
+  if (!codes.length) return "";
+  let names;
+  const picked = new Set(codes);
+  const whole = CENSUS_REGIONS.filter((r) => r.states.every((s) => picked.has(s)));
+  const covered = new Set(whole.flatMap((r) => r.states));
+  const rest = codes.filter((c) => !covered.has(c));
+  if (codes.length === 1) names = data.stateByCode.get(codes[0])?.name ?? codes[0];
+  else if (whole.length && rest.length === 0) names = whole.map((r) => r.name).join(", ");
+  else if (whole.length && rest.length <= 2) names = `${whole.map((r) => r.name).join(", ")} + ${rest.join(", ")}`;
+  else names = codes.length <= 3 ? codes.join(", ") : `${codes.length} states`;
+  return region.withNeighbors ? `${names} + neighbors` : names;
+}
+
 // One chip per active filter: [{ key, label }]. key is what clearFilter(key) takes.
 export function describeFilters(filters, data) {
   const f = filters;
   const chips = [];
 
-  if (f.region.states.length) {
-    const codes = f.region.states;
-    const names = codes.length === 1
-      ? data.stateByCode.get(codes[0])?.name ?? codes[0]
-      : codes.length <= 3 ? codes.join(", ") : `${codes.length} states`;
-    chips.push({ key: "region", label: f.region.withNeighbors ? `${names} + neighbors` : names });
-  }
+  if (f.region.states.length) chips.push({ key: "region", label: regionLabel(f.region, data) });
   if (f.dateRange) chips.push({ key: "dateRange", label: dateRangeLabel(f.dateRange) });
   if (f.entityTypes.length) chips.push({ key: "entityTypes", label: listLabel(f.entityTypes, "entity types") });
   if (f.breachTypes.length) chips.push({ key: "breachTypes", label: listLabel(f.breachTypes, "breach types") });
   if (f.locations.length) chips.push({ key: "locations", label: listLabel(f.locations, "storage locations") });
   if (f.vendor !== "all") {
-    chips.push({ key: "vendor", label: f.vendor === "vendor" ? "Vendor-involved only" : "No vendor only" });
+    chips.push({ key: "vendor", label: f.vendor === "vendor" ? "Vendor involved" : "No vendor involved" });
   }
   if (f.size) chips.push({ key: "size", label: `${sizeLabel(f.size)} people` });
   if (f.placeholders !== "include") {
-    chips.push({ key: "placeholders", label: f.placeholders === "only" ? "Placeholders only" : "Placeholders excluded" });
+    chips.push({ key: "placeholders", label: f.placeholders === "only" ? "Potential placeholders only" : "Potential placeholders excluded" });
   }
   return chips;
 }
