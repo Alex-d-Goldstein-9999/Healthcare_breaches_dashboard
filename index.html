@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Healthcare Data Breach Explorer</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- D3 v7.9.0, bundled locally so the dashboard works offline during the demo. -->
+  <script src="js/lib/d3.v7.9.0.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+  <script>
+    // Opened by double-clicking index.html? Browsers block modules and CSV loading there.
+    if (location.protocol === "file:") {
+      document.addEventListener("DOMContentLoaded", () => {
+        const s = document.getElementById("status");
+        s.classList.add("error");
+        s.textContent = "Open this page through a local server, not by double-clicking index.html. "
+          + "In the project folder run: python3 -m http.server 8000, then visit http://localhost:8000. See README.md.";
+      });
+    }
+  </script>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Healthcare Data Breach Explorer</h1>
+    <p class="subtitle">Breaches of 500+ patient records reported to HHS, October 2009 to present</p>
+  </header>
+
+  <!-- Loading / error message. main.js hides it once the data is in. -->
+  <div id="status" class="status">Loading data…</div>
+
+  <!-- One section per view. Letters match Deliverable 2. -->
+  <main class="dashboard" hidden>
+    <section id="filter-bar"   class="panel area-filters"  aria-label="A. Filters"></section>
+    <section id="summary-strip" class="area-summary"       aria-label="Summary"></section>
+    <section id="timeline"     class="panel area-timeline" aria-label="B. Breaches over time"></section>
+    <section id="tile-map"     class="panel area-map"      aria-label="C. State comparison"></section>
+    <section id="heatmap"      class="panel area-heatmap"  aria-label="D. Storage locations by year"></section>
+    <section id="size-panel"   class="panel area-size"     aria-label="E. Breach size"></section>
+    <section id="vendor-bars"  class="panel area-vendor"   aria-label="F. Vendor vs. direct"></section>
+    <section id="detail-table" class="panel area-table"    aria-label="G. Detail table"></section>
+  </main>
+
+  <footer class="app-footer">
+    Data: HHS Office for Civil Rights Breach Portal (under investigation + archive);
+    U.S. Census Bureau state population estimates, Vintage 2025.
+  </footer>
+</body>
+</html>

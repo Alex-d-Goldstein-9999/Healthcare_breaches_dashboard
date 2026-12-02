@@ -1,0 +1,121 @@
+reason,name,state,entity_type,submission_date,individuals_affected,breach_type,location,status
+"same org, state and date",Aetna,CT,Business Associate,2026-02-27,775,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Aetna,CT,Business Associate,2026-02-27,10888,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Altos Inc,CA,Business Associate,2025-08-11,1634,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Altos Inc,CA,Business Associate,2025-08-11,1520,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Altos Inc,CA,Business Associate,2025-08-11,1011,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Altos Inc,CA,Business Associate,2025-08-11,882,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Altos Inc,CA,Business Associate,2025-08-11,2366,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Altos Inc,CA,Business Associate,2025-08-11,2700,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Altos Inc,CA,Business Associate,2025-08-11,6414,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,4456,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,1389,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,1191,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,1518,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,524,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,507,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,983,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,803,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,1147,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,537,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,796,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,1097,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Alvaria, Inc.",MA,Business Associate,2023-05-26,916,Hacking/IT Incident,Network Server,Archived
+identical row in one list,Area Agency of Aging 1-B,MI,Healthcare Provider,2017-04-13,1741,Unauthorized Access/Disclosure,Email,Archived
+identical row in one list,Area Agency of Aging 1-B,MI,Healthcare Provider,2017-04-13,1741,Unauthorized Access/Disclosure,Email,Archived
+"same org, state and date","Bansley and Kiener, LLP",IL,Business Associate,2021-12-03,70941,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Bansley and Kiener, LLP",IL,Business Associate,2021-12-03,2297,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Bansley and Kiener, LLP",IL,Business Associate,2021-12-03,2711,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Bansley and Kiener, LLP",IL,Business Associate,2021-12-03,15814,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Benefit Plan Administrators, Inc.",VA,Business Associate,2022-06-27,735,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Benefit Plan Administrators, Inc.",VA,Business Associate,2022-06-27,1267,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Benefit Plan Administrators, Inc.",VA,Business Associate,2022-07-08,878,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Benefit Plan Administrators, Inc.",VA,Business Associate,2022-07-08,1089,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Blue Cross Blue Shield of North Carolina,NC,Health Plan,2015-09-11,1530,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Blue Cross Blue Shield of North Carolina,NC,Health Plan,2015-09-11,807,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Blue Shield of California,CA,Business Associate,2025-09-29,607,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Blue Shield of California,CA,Health Plan,2025-09-29,93921,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date","Brightline, Inc.",CA,Business Associate,2023-04-07,199753,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Brightline, Inc.",CA,Business Associate,2023-04-07,21830,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Brightline, Inc.",CA,Business Associate,2023-04-07,7411,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Brightline, Inc.",CA,Business Associate,2023-04-07,31440,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Brightline, Inc.",CA,Business Associate,2023-04-07,4044,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Brightline, Inc.",CA,Business Associate,2023-04-07,473467,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Brightline, Inc.",CA,Business Associate,2023-04-07,7672,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Canon Business Process Services Inc,NY,Business Associate,2022-04-15,1625,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Canon Business Process Services Inc,NY,Business Associate,2022-04-15,745,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Canon Business Process Services Inc,NY,Business Associate,2022-04-15,8015,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date","Clearpoint Design, Inc.",MA,Business Associate,2013-01-10,4100,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Clearpoint Design, Inc.",MA,Business Associate,2013-01-10,7250,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Community Psychiatric Clinic,WA,Healthcare Provider,2019-08-15,5866,Hacking/IT Incident,Email,Archived
+"same org, state and date",Community Psychiatric Clinic,WA,Healthcare Provider,2019-08-15,6641,Hacking/IT Incident,Email,Archived
+"same org, state and date",Community Psychiatric Clinic,WA,Healthcare Provider,2019-08-15,3030,Hacking/IT Incident,Email,Archived
+"same org, state and date","CorrectCare Integrated Health, Inc.",KY,Business Associate,2022-10-31,4380,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date","CorrectCare Integrated Health, Inc.",KY,Business Associate,2022-10-31,502089,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date",Detroit Department of Health and Wellness Promotion,MI,Healthcare Provider,2009-12-15,10000,Theft,Other Portable Electronic Device,Archived
+"same org, state and date",Detroit Department of Health and Wellness Promotion,MI,Healthcare Provider,2009-12-15,646,Theft,Desktop Computer;Laptop,Archived
+"same org, state and date",Fidelis Care,NY,Health Plan,2015-12-15,738,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Fidelis Care,NY,Health Plan,2015-12-15,687,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date","Fieldtex Products, Inc.",NY,Business Associate,2025-12-03,5901,Hacking/IT Incident,Network Server,Under Investigation
+"same org, state and date","Fieldtex Products, Inc.",NY,Business Associate,2025-12-03,9206,Hacking/IT Incident,Network Server,Under Investigation
+"same org, state and date","Fieldtex Products, Inc.",NY,Business Associate,2025-12-03,20641,Hacking/IT Incident,Network Server,Under Investigation
+"same org, state and date","Gainwell Technologies, LLC",TX,Business Associate,2022-03-10,810,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date","Gainwell Technologies, LLC",TX,Business Associate,2022-03-10,1955,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date",Gastro Health,FL,Healthcare Provider,2026-05-22,1628,Hacking/IT Incident,Email,Under Investigation
+"same org, state and date",Gastro Health,FL,Healthcare Provider,2026-05-22,35632,Hacking/IT Incident,Email,Under Investigation
+"same org, state and date",Georgia Department of Community Health,GA,Health Plan,2015-03-02,355127,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Georgia Department of Community Health,GA,Health Plan,2015-03-02,557779,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Health Fitness Corporation,IL,Business Associate,2013-11-14,4837,Theft,Laptop,Archived
+"same org, state and date",Health Fitness Corporation,IL,Business Associate,2013-11-14,3804,Theft,Laptop,Archived
+"same org, state and date",HealthFitness,IL,Business Associate,2018-10-15,550,Unauthorized Access/Disclosure,Other,Archived
+"same org, state and date",HealthFitness,IL,Business Associate,2018-10-15,20790,Unauthorized Access/Disclosure,Other,Archived
+"same org, state and date","HealthPartners Administrators, Inc.",MN,Business Associate,2014-03-21,715,Loss;Unauthorized Access/Disclosure,Desktop Computer;Laptop;Other Portable Electronic Device,Archived
+"same org, state and date","HealthPartners Administrators, Inc.",MN,Business Associate,2014-03-21,1699,Loss;Unauthorized Access/Disclosure,Desktop Computer;Laptop;Other Portable Electronic Device,Archived
+"same org, state and date","HealthPartners Administrators, Inc.",MN,Business Associate,2014-03-21,796,Loss;Unauthorized Access/Disclosure,Desktop Computer;Laptop;Other Portable Electronic Device,Archived
+"same org, state and date",Hood River Dental,OR,Healthcare Provider,2026-10-08,16609,Hacking/IT Incident,Network Server,Under Investigation
+"same org, state and date",Hood River Dental,OR,Healthcare Provider,2026-10-08,14677,Hacking/IT Incident,Network Server,Under Investigation
+"same org, state and date",KPMG LLP,NY,Business Associate,2010-08-26,956,Theft,Other;Other Portable Electronic Device,Archived
+"same org, state and date",KPMG LLP,NY,Business Associate,2010-08-26,3630,Theft,Other Portable Electronic Device,Archived
+"same org, state and date",Managed Health Services,IN,Health Plan,2019-01-03,31300,Hacking/IT Incident,Email,Archived
+"same org, state and date",Managed Health Services,IN,Health Plan,2019-01-03,576,Unauthorized Access/Disclosure,Paper/Films,Archived
+identical row in one list,McEwen & Associates,TX,Business Associate,2025-08-21,500,Hacking/IT Incident,Network Server,Under Investigation
+identical row in one list,McEwen & Associates,TX,Business Associate,2025-08-21,500,Hacking/IT Incident,Network Server,Under Investigation
+identical row in one list,McEwen & Associates,TX,Business Associate,2025-08-21,500,Hacking/IT Incident,Network Server,Under Investigation
+"same org, state and date",Miracle - Ear,CA,Healthcare Provider,2021-02-19,1094,Theft,Paper/Films,Archived
+"same org, state and date",Miracle - Ear,CA,Healthcare Provider,2021-02-19,2710,Theft,Paper/Films,Archived
+"same org, state and date",Montefiore Medical Center,NY,Healthcare Provider,2010-07-23,23753,Theft,Desktop Computer,Archived
+"same org, state and date",Montefiore Medical Center,NY,Healthcare Provider,2010-07-23,16820,Theft,Desktop Computer,Archived
+"same org, state and date","Northwood, Inc.",MI,Business Associate,2019-07-16,583,Unauthorized Access/Disclosure,Email,Archived
+"same org, state and date","Northwood, Inc.",MI,Business Associate,2019-07-16,3881,Unauthorized Access/Disclosure,Email,Archived
+identical row in one list,"Original Medicine Acupuncture & Wellness, LLC",NM,Healthcare Provider,2012-11-21,540,Theft,Laptop,Archived
+identical row in one list,"Original Medicine Acupuncture & Wellness, LLC",NM,Healthcare Provider,2012-11-21,540,Theft,Laptop,Archived
+"same org, state and date","Pan-American Life Insurance Group, Inc.",LA,Business Associate,2023-12-04,94807,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Pan-American Life Insurance Group, Inc.",LA,Health Plan,2023-12-04,105387,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Philips Respironics,PA,Business Associate,2024-04-16,1338,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Philips Respironics,PA,Business Associate,2024-04-16,7539,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Philips Respironics,PA,Business Associate,2024-04-16,5576,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Rhode Island Executive Office of Health and Human Services,RI,Health Plan,2018-02-27,5600,Unauthorized Access/Disclosure,Other,Archived
+"same org, state and date",Rhode Island Executive Office of Health and Human Services,RI,Health Plan,2018-02-27,1100,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Rose Dental,TX,Healthcare Provider,2020-06-26,6169,Hacking/IT Incident,Email,Archived
+"same org, state and date",Rose Dental,TX,Healthcare Provider,2020-06-26,2835,Hacking/IT Incident,Email,Archived
+"same org, state and date",Sharp Health Plan,CA,Health Plan,2024-01-08,8200,Unauthorized Access/Disclosure,Paper/Films,Archived
+"same org, state and date",Sharp Health Plan,CA,Health Plan,2024-01-08,9255,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","StayWell Health Management, LLC",MN,Business Associate,2014-02-21,4786,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date","StayWell Health Management, LLC",MN,Business Associate,2014-02-21,520,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date","StayWell Health Management, LLC",MN,Business Associate,2014-02-21,10024,Unauthorized Access/Disclosure,Network Server,Archived
+identical row in one list,Sturgis Hospital,MI,Health Plan,2025-09-18,77771,Hacking/IT Incident,Network Server,Archived
+identical row in one list,Sturgis Hospital,MI,Healthcare Provider,2025-09-18,77771,Hacking/IT Incident,Network Server,Archived
+"same org, state and date",Summa Health,OH,Healthcare Provider,2019-06-28,7989,Hacking/IT Incident,Email,Archived
+"same org, state and date",Summa Health,OH,Healthcare Provider,2019-06-28,2904,Hacking/IT Incident,Email,Archived
+"same org, state and date","The Kroger Co., for itself and its affiliates and subsidiaries",OH,Healthcare Provider,2019-10-25,4812,Loss,Paper/Films,Archived
+"same org, state and date","The Kroger Co., for itself and its affiliates and subsidiaries",OH,Healthcare Provider,2019-10-25,2752,Loss,Paper/Films,Archived
+"same org, state and date",Thrive Physical Therapy Partners,IL,Business Associate,2025-04-16,986,Hacking/IT Incident,Email,Archived
+"same org, state and date",Thrive Physical Therapy Partners,IL,Business Associate,2025-04-16,3403,Hacking/IT Incident,Email,Archived
+"same org, state and date",Titus Regional Medical Center,TX,Healthcare Provider,2012-05-26,500,Theft,Other,Archived
+"same org, state and date",Titus Regional Medical Center,TX,Healthcare Provider,2012-05-26,5700,Loss,Laptop,Archived
+"same org, state and date","United Healthcare Services, Inc. Single Affiliated Covered Entity",CT,Health Plan,2023-05-05,1971,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date","United Healthcare Services, Inc. Single Affiliated Covered Entity",CT,Health Plan,2023-05-05,26561,Hacking/IT Incident,Network Server,Archived
+"same org, state and date","Verisma Systems, Inc.",VA,Business Associate,2022-12-29,1031,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date","Verisma Systems, Inc.",VA,Business Associate,2022-12-29,1586,Unauthorized Access/Disclosure,Network Server,Archived
+"same org, state and date",West Sound Treatment Center,WA,Healthcare Provider,2018-10-11,2300,Unauthorized Access/Disclosure,Desktop Computer,Archived
+"same org, state and date",West Sound Treatment Center,WA,Healthcare Provider,2018-10-11,2300,Theft,Laptop,Archived

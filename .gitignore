@@ -1,0 +1,12 @@
+# Raw downloads from HHS and Census (rebuild data/ with scripts/prepare_data.py)
+raw/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc

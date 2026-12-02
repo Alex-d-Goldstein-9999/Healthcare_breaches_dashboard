@@ -1,0 +1,16 @@
+open.csv: repaired 2 garbled column header(s) from the portal's export
+archive.csv: repaired 2 garbled column header(s) from the portal's export
+Rows read: 683 under investigation, 7,433 archived
+Rows after stacking: 8,116
+Rows dropped for an unreadable date (0) or count (1): 1
+Reports found in both lists (kept the archived copy): 0
+Identical rows within one list, kept as separate reports: 9
+Same organization, state and date with different details, kept: 111
+Submission dates: 2009-10-21 to 2026-10-30 (first and last years are partial)
+Vendor involved: 2,434 reports; placeholder counts: 215 reports
+States in lookup: 52 (population year 2025)
+Breach states with no population (excluded from per-capita rates, kept everywhere else):
+  (blank): 23
+Breaches matched to a state population: 8,092 of 8,115
+Wrote 8,115 breaches and 52 states to data/
+Rows to review are listed in data/possible_duplicates.csv

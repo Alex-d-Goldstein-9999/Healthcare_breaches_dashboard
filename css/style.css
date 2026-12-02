@@ -1,0 +1,111 @@
+/* Healthcare Data Breach Explorer: layout and shared styles.
+   Colors live here as CSS variables and in js/constants.js (for D3 code). Keep them in sync. */
+
+:root {
+  --ink: #2b2b2b;
+  --muted: #6f6f6f;
+  --rule: #e3e3e3;
+  --grid: #eeeeee;
+  --panel-bg: #ffffff;
+  --page-bg: #f6f6f4;
+  --accent: #3b6fb6;        /* also "direct" (no vendor) */
+  --vendor: #e07b39;        /* vendor-involved */
+  --chip-bg: #eaf0f8;
+  --chip-ink: #1f3f6e;
+  --radius: 8px;
+  --gap: 12px;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page-bg);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.app-header { padding: 16px 20px 4px; }
+.app-header h1 { margin: 0; font-size: 22px; }
+.app-header .subtitle { margin: 2px 0 0; color: var(--muted); }
+
+.status { margin: 20px; padding: 14px 16px; background: #fff; border: 1px solid var(--rule); border-radius: var(--radius); }
+.status.error { border-color: #d9534f; background: #fdf2f2; }
+
+/* ---- Dashboard grid (matches Figure 1) ---------------------------------- */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gap);
+  padding: 12px 20px 20px;
+}
+.dashboard[hidden] { display: none; }
+
+.area-filters  { grid-column: 1 / -1; }
+.area-summary  { grid-column: 1 / -1; }
+.area-timeline { grid-column: span 8; min-height: 420px; }
+.area-map      { grid-column: span 4; min-height: 420px; }
+.area-heatmap  { grid-column: span 4; min-height: 320px; }
+.area-size     { grid-column: span 5; min-height: 320px; }
+.area-vendor   { grid-column: span 3; min-height: 320px; }
+.area-table    { grid-column: 1 / -1; min-height: 260px; }
+
+@media (max-width: 1100px) {
+  .area-timeline, .area-map, .area-heatmap, .area-size, .area-vendor { grid-column: 1 / -1; }
+}
+
+/* ---- Panels ------------------------------------------------------------- */
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.panel-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.panel-header h2 { margin: 0; font-size: 15px; }
+.panel-header .panel-note { color: var(--muted); font-size: 12px; }
+.panel-body { flex: 1; min-height: 0; position: relative; }
+
+/* ---- Summary strip ------------------------------------------------------ */
+.summary-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); }
+.summary-card { background: #fff; border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; }
+.summary-card .label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.summary-card .value { font-size: 20px; font-weight: 700; }
+.summary-card .national { color: var(--muted); font-size: 12px; margin-left: 6px; }
+
+/* ---- Placeholders for views not built yet -------------------------------- */
+.placeholder { height: 100%; border: 1.5px dashed #cfcfcf; border-radius: 6px; padding: 10px 12px; color: var(--muted); font-size: 13px; }
+.placeholder .count { color: var(--ink); font-weight: 600; margin: 0 0 6px; }
+.placeholder ul { margin: 0; padding-left: 18px; }
+
+/* ---- Shared bits for views ------------------------------------------------ */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px;
+  background: var(--chip-bg); color: var(--chip-ink); border: 1px solid var(--accent);
+  font-size: 12px; font-weight: 500;
+}
+.chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 26px; }
+.panel-body > .chip-row { margin-bottom: 10px; }
+.chip-x {
+  border: 0; background: none; color: inherit; cursor: pointer;
+  font-size: 14px; line-height: 1; padding: 0 0 1px;
+}
+.chip-x:hover { color: var(--ink); }
+.reset {
+  border: 0; background: none; color: var(--accent); cursor: pointer;
+  font: inherit; font-size: 12px; text-decoration: underline; padding: 0 4px;
+}
+.no-filters { color: var(--muted); font-size: 12px; }
+.tooltip {
+  position: fixed; pointer-events: none; z-index: 10;
+  background: #fff; border: 1px solid #888; border-radius: 6px;
+  padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.12);
+}
+
+.app-footer { padding: 0 20px 20px; color: var(--muted); font-size: 12px; }
