@@ -552,14 +552,17 @@ export function create(el, { data, actions, hover }) {
   let lastHighlight = null;
   function drawHighlight() {
     const h = lastHighlight;
-    const on = !!(h && h.source !== SOURCE && model && layout);
+    const key = model ? keyOf(model.unit) : null;
+    // Only dim when the hovered item has breaches in this view (e.g. hovering Texas while
+    // Rhode Island is selected has nothing to show here).
+    const counts = h && h.source !== SOURCE && model && layout
+      ? d3.rollup(model.rows.filter(h.test), (v) => v.length, key) : new Map();
+    const on = counts.size > 0;
     g1.classed("is-dimmed", on);
     if (!on) {
       g1hi.selectAll("*").remove();
       return;
     }
-    const key = keyOf(model.unit);
-    const counts = d3.rollup(model.rows.filter(h.test), (v) => v.length, key);
     const { x, y1 } = layout;
     const segs = model.periods.map((p) => {
       const a = x(p.start);
