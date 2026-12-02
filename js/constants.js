@@ -11,8 +11,14 @@ export const COLORS = {
     "1M+": "#3f2a78",
     "100k–1M": "#7a5cc0",
     "10k–100k": "#b7a6e0",
-    "Under 10k": "#ebe6f7",
+    "Under 10k": "#dcd3f2",
   },
+  // Timeline (B). Counts use a neutral slate so they don't read as "direct" (blue) or "vendor".
+  count: "#4b5d73",            // breaches reported
+  countPlaceholder: "#d3dae3", // potential placeholders: light tint under slate stripes, stacked on top
+  lineSelection: "#1f2937",    // share line for the selection (solid)
+  lineUS: "#8a8a8a",           // share line for the US (dashed)
+  timelineCard: "#f6f7f9",     // shaded box behind each timeline chart
   ink: "#2b2b2b",
   muted: "#8a8a8a",
   grid: "#eeeeee",

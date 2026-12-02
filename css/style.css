@@ -196,4 +196,66 @@ body {
   padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.12);
 }
 
+/* ---- Shared small controls ----------------------------------------------- */
+.seg { display: inline-flex; border: 1px solid #cfd5dd; border-radius: 6px; overflow: hidden; pointer-events: auto; }
+.seg button {
+  border: 0; background: #fff; color: var(--muted); font: inherit; font-size: 12px;
+  padding: 3px 9px; cursor: pointer;
+}
+.seg button + button { border-left: 1px solid #cfd5dd; }
+.seg button.is-on { background: var(--chip-bg); color: var(--chip-ink); font-weight: 600; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Tooltip contents: value first (strong), label after (muted) */
+.tt-title { font-weight: 700; margin-bottom: 4px; }
+.tt-section { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 6px 0 2px; }
+.tt-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
+.tt-key { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.tt-key-line { height: 2px; width: 14px; border-radius: 1px; }
+.tt-key-hatch, .lg-key.lg-hatch { background: repeating-linear-gradient(45deg, #4b5d73 0 1.4px, var(--key, #d3dae3) 1.4px 3.5px) !important; }
+.tt-key-dash { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px) !important; }
+.tt-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tt-label { color: var(--muted); }
+
+/* Legends: the key mirrors the mark (square for bars, short stroke for lines) */
+.lg { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.lg-key { width: 10px; height: 10px; border-radius: 2px; background: var(--key); }
+.lg-key.lg-line { width: 16px; height: 2px; border-radius: 1px; }
+.lg-key.lg-dash { background: repeating-linear-gradient(90deg, var(--key) 0 5px, transparent 5px 9px); }
+
+/* ---- B. Timeline ---------------------------------------------------------- */
+.tl-header .seg { margin-left: auto; }
+.tl-wrap { position: relative; }
+.tl-svg { display: block; overflow: visible; }
+.tl-row {
+  position: absolute; height: 26px; display: flex; align-items: center; gap: 10px;
+  pointer-events: none; font-size: 13px;
+}
+.tl-row select, .tl-row .seg { pointer-events: auto; }
+.tl-title { font-weight: 600; white-space: nowrap; }
+.tl-title select { font: inherit; font-weight: 600; padding: 1px 2px; border: 1px solid #cfd5dd; border-radius: 5px; }
+.tl-sub { color: var(--muted); font-weight: 400; }
+.tl-legend { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: flex-end; }
+.tl-foot { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+.tl-empty {
+  position: absolute; inset: 40% 0 auto; text-align: center; color: var(--muted);
+  background: rgba(255,255,255,.85); padding: 8px; pointer-events: none;
+}
+.tl-svg text { fill: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.tl-grid line { stroke: #e4e7ec; }
+.tl-axis line { stroke: #c3c9d2; }
+.tl-axis text { font-size: 11px; }
+.tl-axis text.is-out { fill: #c4c4c4; }
+.tl-svg .period { transition: opacity .15s; }
+.tl-svg .period.is-out, .tl-svg circle.is-out { opacity: .25; }
+.tl-p1.is-dimmed { opacity: .25; }
+.tl-p3 path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tl-p3 path.faded { opacity: .25; }
+.tl-bands rect.hover { fill: #000; opacity: .045; }
+.tl-bands rect.sel { fill: var(--accent); fill-opacity: .08; stroke: var(--accent); stroke-opacity: .45; }
+/* The brush's own selection is invisible (drawn per chart as rect.sel instead) and can't be
+   dragged: starting a drag inside it brushes a new range. */
+.tl-brush .selection { fill: none; stroke: none; pointer-events: none; }
+.tl-brush .handle { fill: var(--accent); fill-opacity: .0; }
+
 .app-footer { padding: 0 20px 20px; color: var(--muted); font-size: 12px; }

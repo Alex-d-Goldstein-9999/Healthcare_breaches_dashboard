@@ -6,6 +6,46 @@ export const fmtInt = d3.format(",");
 export const fmtCompact = (n) => (n >= 1e6 ? d3.format(".3~s")(n).replace("G", "B") : d3.format(",")(n));
 export const fmtPct = d3.format(".0%");
 
+// One shared tooltip for the whole page. show(build, event): build(div) fills it using
+// d3 + .text() (never innerHTML, since names come from the data).
+let tooltipDiv = null;
+export function tooltip() {
+  if (!tooltipDiv) tooltipDiv = d3.select("body").append("div").attr("class", "tooltip").style("display", "none");
+  return {
+    show(build, event) {
+      tooltipDiv.selectAll("*").remove();
+      build(tooltipDiv);
+      tooltipDiv.style("display", null);
+      this.move(event);
+    },
+    move(event) {
+      const node = tooltipDiv.node();
+      const pad = 14;
+      let x = event.clientX + pad;
+      let y = event.clientY + pad;
+      if (x + node.offsetWidth > window.innerWidth - 8) x = event.clientX - node.offsetWidth - pad;
+      if (y + node.offsetHeight > window.innerHeight - 8) y = window.innerHeight - node.offsetHeight - 8;
+      tooltipDiv.style("left", `${x}px`).style("top", `${y}px`);
+    },
+    hide() {
+      tooltipDiv.style("display", "none");
+    },
+  };
+}
+
+// A two- or three-way toggle, e.g. Year | Quarter. options: [{ value, label }].
+export function segmented(parent, options, onPick, ariaLabel) {
+  const wrap = d3.select(parent).append("div").attr("class", "seg").attr("role", "group").attr("aria-label", ariaLabel);
+  wrap.selectAll("button").data(options).join("button")
+    .attr("type", "button").text((d) => d.label)
+    .on("click", (event, d) => onPick(d.value));
+  return {
+    set(value) {
+      wrap.selectAll("button").classed("is-on", (d) => d.value === value).attr("aria-pressed", (d) => d.value === value);
+    },
+  };
+}
+
 // Gives a panel a header and an empty body; returns the body element to draw into.
 export function setupPanel(el, title, note = "") {
   el.innerHTML = "";

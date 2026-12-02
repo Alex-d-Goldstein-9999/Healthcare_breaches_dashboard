@@ -42,17 +42,16 @@ export function yearRange(firstYear, lastYear) {
   return [new Date(Date.UTC(firstYear, 0, 1)), new Date(Date.UTC(lastYear + 1, 0, 1))];
 }
 
-// Snaps a raw brush extent [Date, Date] to whole years or quarters ("year" | "quarter"):
-// each edge moves to the nearest bar boundary. A brush narrower than one bar becomes the
-// bar its middle sits in.
+// Snaps a raw brush extent [Date, Date] to whole years or quarters ("year" | "quarter"),
+// outward: every bar the brush touches is included (start goes back to the start of its
+// bar, end goes forward to the end of its bar). A one-hour tolerance keeps an edge that
+// already sits on a boundary from creeping into the neighboring bar.
+const SNAP_TOLERANCE = 3600e3;
 export function snapRange([a, b], unit) {
   const interval = intervalFor(unit);
-  let start = interval.round(a);
-  let end = interval.round(b);
-  if (end <= start) {
-    start = interval.floor(new Date((a.getTime() + b.getTime()) / 2));
-    end = interval.offset(start, 1);
-  }
+  const start = interval.floor(new Date(+a + SNAP_TOLERANCE));
+  let end = interval.ceil(new Date(+b - SNAP_TOLERANCE));
+  if (end <= start) end = interval.offset(start, 1);
   return [start, end];
 }
 
