@@ -259,20 +259,57 @@ body {
 .tl-brush .handle { fill: var(--accent); fill-opacity: .0; }
 
 /* ---- C. State map ---------------------------------------------------------- */
-.tm-header .seg { margin-left: auto; }
+.tm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tm-toolbar .seg { margin-left: auto; }
+.tm-toolbar .seg button { padding: 3px 7px; }
+.tm-btn {
+  border: 1px solid #cfd5dd; border-radius: 6px; background: #fff; color: var(--ink);
+  font: inherit; font-size: 12px; padding: 3px 7px; cursor: pointer; white-space: nowrap;
+}
+.tm-btn:hover { border-color: #9aa7b8; }
+.tm-btn.is-on { border-color: var(--accent); background: var(--chip-bg); color: var(--chip-ink); font-weight: 600; }
+.tm-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Region mode: outlines of the 4 Census regions; hovering fills one */
+.tm-regions { pointer-events: none; }
+/* Hovering a region washes out the others, so the hovered one stands out at full color
+   on every shade (a tint over it would vanish on the darkest tiles). */
+.region-fill { fill: #fff; fill-opacity: 0; }
+.tm-regions.has-hover .region:not(.is-hover) .region-fill { fill-opacity: .6; }
+.region-casing { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: square; }
+.region-edge { fill: none; stroke: #1f2937; stroke-width: 2; stroke-linecap: square; }
+.region.is-hover .region-casing { stroke-width: 7; }
+.region.is-hover .region-edge { stroke: #111827; stroke-width: 3; }
+/* Drag-select box: dashed, snapped to whole tiles; touched tiles get a preview outline */
+.tm-brush .selection { fill: var(--accent); fill-opacity: .08; stroke: var(--accent); stroke-dasharray: 4 3; pointer-events: none; }
+.tile.is-preview .tile-casing { stroke: #fff; stroke-width: 5.5; }
+.tile.is-preview .tile-outline { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: none; }
 .tm-body { display: flex; flex-direction: column; gap: 8px; }
 .tm-svg { display: block; flex: none; }
 .tile { cursor: pointer; }
-.tile-outline { fill: none; stroke: none; pointer-events: none; }
+/* Selection = a dark line on a white band ("casing"): the white reads on dark tiles,
+   the dark line on light ones. Neighbors use the same, dashed. */
+.tile-casing, .tile-outline { fill: none; stroke: none; pointer-events: none; }
 .tile.is-hover .tile-outline { stroke: #6b7280; stroke-width: 1.5; }
-.tile.is-neighbor .tile-outline { stroke: #111827; stroke-width: 1.5; stroke-dasharray: 3 2; }
+.tile.is-neighbor .tile-casing { stroke: #fff; stroke-width: 5; }
+.tile.is-neighbor .tile-outline { stroke: #111827; stroke-width: 2; stroke-dasharray: 4 3; }
+.tile.is-picked .tile-casing { stroke: #fff; stroke-width: 5.5; }
 .tile.is-picked .tile-outline { stroke: #111827; stroke-width: 2.5; stroke-dasharray: none; }
 .tile-label { font-weight: 600; text-anchor: middle; pointer-events: none; }
 
 .tm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11px; color: var(--muted); }
 .tm-legend .lg-title { flex-basis: 100%; color: var(--ink); font-size: 12px; font-weight: 600; }
-.tm-legend .lg-bin { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.tm-legend .lg-scale { flex-basis: 100%; display: flex; align-items: flex-start; gap: 10px; }
+.tm-legend .lg-zero { display: inline-flex; align-items: center; gap: 4px; }
 .tm-legend .lg-swatch { width: 14px; height: 10px; border-radius: 2px; }
+.tm-legend .lg-gradbox { flex: 1; max-width: 340px; }
+.tm-legend .lg-grad { height: 10px; border-radius: 2px; }
+.tm-legend .lg-ticks { position: relative; height: 16px; }
+.tm-legend .lg-tick { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tm-legend .lg-tick.start { transform: none; }
+.tm-legend .lg-tick.end { transform: translateX(-100%); }
+.tm-legend .lg-tick::before { content: ""; position: absolute; top: -4px; left: 50%; width: 1px; height: 4px; background: #9ca3af; }
+.tm-legend .lg-tick.start::before { left: 0; }
+.tm-legend .lg-tick.end::before { left: 100%; }
 
 .tm-list { flex: 1 1 0; min-height: 150px; overflow-y: auto; position: relative; border-top: 1px solid var(--rule); }
 .rk-head, .rk-row { display: grid; grid-template-columns: 26px minmax(0, 128px) 1fr 46px; align-items: center; }
