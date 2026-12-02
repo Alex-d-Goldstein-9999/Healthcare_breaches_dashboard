@@ -348,8 +348,15 @@ export function create(el, { data, actions, hover }) {
     if (a.ph) row(fmtInt(a.ph), "potential placeholders", { color: COLORS.countPlaceholder, hatch: true });
     div.append("div").attr("class", "tt-section").text(model.sizeMode === "mix" ? "Size mix" : "People affected");
     SIZE_CLASSES.forEach((c, i) => {
-      const v = model.sizeMode === "mix" ? (a.n ? fmtPct(a.cls[i] / a.n) : "–") : fmtPeople(a.people[i]);
-      row(v, c.label, { color: COLORS.size[c.label] });
+      const key = { color: COLORS.size[c.label] };
+      if (model.sizeMode === "mix") {
+        row(a.n ? fmtPct(a.cls[i] / a.n) : "–", c.label, key);
+      } else {
+        // e.g. "551k  people in 245 breaches under 10k", "9.3M  people in 3 breaches of 1M+"
+        const n = a.cls[i];
+        const size = c.label.startsWith("Under") ? c.label.toLowerCase() : `of ${c.label}`;
+        row(fmtPeople(a.people[i]), `people in ${fmtInt(n)} ${n === 1 ? "breach" : "breaches"} ${size}`, key);
+      }
     });
     div.append("div").attr("class", "tt-section").text(`${model.shareType} share${shareNote}`);
     const fmtShare = (s) => (s.n ? `${fmtPct(s.share)} of ${fmtInt(s.n)}` : "no breaches");
