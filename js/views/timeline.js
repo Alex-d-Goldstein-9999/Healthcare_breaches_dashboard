@@ -23,7 +23,8 @@
 // Hover:  inside a brushed range -> one tooltip with totals for the whole range, at once;
 //         outside it -> that period's details after DELAY_OUTSIDE; with nothing selected ->
 //         after DELAY_IDLE. The delay restarts whenever the pointer reaches a new period.
-// Shows highlight: when another view hovers something, chart 1 shows that subset.
+// Doesn't react to hovering in other views (it changes only when filters change); its own
+// hover still goes out on the hover channel for views that use it.
 // Tasks:  U1T3, U2T1, U2T4, U3T2.
 
 import { setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
@@ -164,7 +165,6 @@ export function create(el, { data, actions, hover }) {
   const gBands = gRoot.append("g").attr("class", "tl-bands");
   const gGrid = gRoot.append("g").attr("class", "tl-grid");
   const g1 = gRoot.append("g").attr("class", "tl-p1");
-  const g1hi = gRoot.append("g").attr("class", "tl-p1-highlight");
   const g2 = gRoot.append("g").attr("class", "tl-p2");
   const g3 = gRoot.append("g").attr("class", "tl-p3");
   const gAxes = gRoot.append("g").attr("class", "tl-axis");
@@ -535,7 +535,6 @@ export function create(el, { data, actions, hover }) {
     brush.extent([[0, 0], [W, height]]);
     gBrush.call(brush);
     redrawBrush();
-    drawHighlight();
   }
 
   // Fades everything outside `range` (null = nothing faded). Used after each draw and live
@@ -550,32 +549,6 @@ export function create(el, { data, actions, hover }) {
     gAxes.selectAll("g.axis text").classed("is-out", out);
     clipRect.attr("x", range ? x(range[0]) : 0).attr("width", range ? x(range[1]) - x(range[0]) : W);
     g3.selectAll("path.faded").style("display", range ? null : "none");
-  }
-
-  // Another view is hovering something: fade chart 1 and draw that subset's counts.
-  let lastHighlight = null;
-  function drawHighlight() {
-    const h = lastHighlight;
-    const key = model ? keyOf(model.unit) : null;
-    // Only dim when the hovered item has breaches in this view (e.g. hovering Texas while
-    // Rhode Island is selected has nothing to show here).
-    const counts = h && h.source !== SOURCE && model && layout
-      ? d3.rollup(model.rows.filter(h.test), (v) => v.length, key) : new Map();
-    const on = counts.size > 0;
-    g1.classed("is-dimmed", on);
-    if (!on) {
-      g1hi.selectAll("*").remove();
-      return;
-    }
-    const { x, y1 } = layout;
-    const segs = model.periods.map((p) => {
-      const a = x(p.start);
-      const b = x(p.end);
-      const w = Math.max(1, Math.min(BAR_MAX, b - a - GAP));
-      const n = counts.get(p.key) ?? 0;
-      return { key: p.key, d: n ? segPath((a + b) / 2 - w / 2, y1(n), w, y1(0) - y1(n), 4) : null };
-    }).filter((s) => s.d);
-    g1hi.selectAll("path").data(segs, (s) => s.key).join("path").attr("d", (s) => s.d).attr("fill", COLORS.count);
   }
 
   const ro = new ResizeObserver(() => draw());
@@ -629,10 +602,6 @@ export function create(el, { data, actions, hover }) {
 
       empty.style("display", rowsIn.length ? "none" : null);
       draw();
-    },
-    highlight(h) {
-      lastHighlight = h;
-      drawHighlight();
     },
   };
 }

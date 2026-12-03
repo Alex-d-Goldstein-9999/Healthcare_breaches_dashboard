@@ -248,7 +248,6 @@ body {
 .tl-axis text.is-out { fill: #c4c4c4; }
 .tl-svg .period { transition: opacity .15s; }
 .tl-svg .period.is-out, .tl-svg circle.is-out { opacity: .25; }
-.tl-p1.is-dimmed { opacity: .25; }
 .tl-p3 path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tl-p3 path.faded { opacity: .25; }
 .tl-bands rect.hover { fill: #000; opacity: .045; }
