@@ -122,7 +122,6 @@ export function create(el, { data, actions, hover }) {
   const whatOf = (m) => (m === "count" || m === "perMillion" ? "breaches" : "people");
   const howOf = (m) => (m === "count" || m === "people" ? "total" : "capita");
   const measureBox = toolbar.append("div").attr("class", "tm-measure");
-  measureBox.append("span").attr("class", "tm-measure-label").text("Show");
   const whatToggle = segmented(measureBox.node(), [
     { value: "breaches", label: "Breaches" }, { value: "people", label: "People affected" },
   ], (v) => actions.setDisplay("mapMeasure", MEASURE_OF[v][howOf(model.measure)], SOURCE), "What to map");
