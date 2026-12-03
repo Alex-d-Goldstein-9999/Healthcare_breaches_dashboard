@@ -386,6 +386,31 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
   background: rgba(255,255,255,.85); padding: 8px; pointer-events: none;
 }
 
+/* ---- F. Vendor involvement ------------------------------------------------- */
+/* Title stays on one line; a long region name gets an ellipsis (full name on hover). */
+.vb-header h2 { white-space: nowrap; flex: none; }
+.vb-header .panel-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vb-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
+.vb-k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.vb-k-vendor { background: #e07b39; }
+.vb-k-direct { background: #3b6fb6; }
+.vb-k-us { width: 3px; height: 12px; border-radius: 1px; background: #1f2937; }
+.vb-svg { display: block; overflow: visible; }
+.vb-title { font-size: 12.5px; font-weight: 600; fill: #333; }
+.vb-title .vb-total { font-weight: 400; fill: var(--muted); font-size: 11.5px; }
+.vb-seg { cursor: pointer; transition: opacity .15s; }
+.vb-seg.is-hover { stroke: #1f2937; stroke-width: 1.5px; }
+.vb-seg.is-dim, .vb-seglabel.is-dim, .vb-mark.is-dim { opacity: .3; }
+.vb-seglabel { font-size: 12.5px; fill: #fff; pointer-events: none; font-variant-numeric: tabular-nums; }
+.vb-seglabel .p { font-weight: 600; }
+.vb-divider { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 3 2; pointer-events: none; }
+.vb-bracket { fill: none; stroke: #777; stroke-width: 1; }
+.vb-marklabel { font-size: 11px; fill: #555; }
+.vb-us line { pointer-events: none; }
+.vb-us .casing { stroke: #fff; stroke-width: 4; }
+.vb-us .tick { stroke: #1f2937; stroke-width: 2; }
+.vb-uslabel { font-size: 11px; fill: #444; font-variant-numeric: tabular-nums; }
+
 /* ---- E. Breach size --------------------------------------------------------- */
 .sz-header { flex-wrap: wrap; }
 .sz-zoom { margin-left: auto; display: inline-flex; gap: 4px; }
@@ -413,9 +438,6 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 .sz-axis .tk .t { opacity: 0; transition: opacity .2s; }
 .sz-axis .tk.is-labeled .t { opacity: 1; }
 .sz-axis .base { stroke: #c3c9d2; }
-/* Axis break between 0 and 500 (linear → log) */
-.sz-axis .brk rect { fill: var(--panel-bg); }
-.sz-axis .brk path { fill: none; stroke: #9aa3af; stroke-width: 1.2; }
 /* Scroll bar while zoomed: track + thumb (the visible window) */
 .sz-scroll .track { fill: #eceef1; }
 .sz-scroll .selection { fill: #9aa7b8; fill-opacity: .9; stroke: none; rx: 3; cursor: grab; }

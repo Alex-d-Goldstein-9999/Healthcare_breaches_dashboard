@@ -1,9 +1,8 @@
 // E. Breach size: Distribution and Concentration tabs
 //
-// Distribution: one dot per breach on an axis of people affected that starts at 0: a short
-//   linear stretch from 0 to 500 (always empty, since HHS lists breaches of 500+ only; marked
-//   with an axis break), then a log scale from 500 up. The stretch keeps the potential
-//   placeholders (500/501) off the plot's edge, so you can zoom in around them. Each entity type sits
+// Distribution: one dot per breach on a log axis of people affected. The axis starts a little
+//   below 500 (AXIS_MIN) so the potential placeholders (500/501) sit just inside the plot,
+//   not on its edge, and can be zoomed into from both sides. Each entity type sits
 //   in its own shaded box with two lanes, vendor involved (orange) and no vendor (blue);
 //   Business Associates only have the vendor lane (vendor-involved by definition). Crowded
 //   lanes are jittered and translucent, sparse ones laid out as a beeswarm. Hollow ring =
@@ -36,12 +35,13 @@ const d3 = window.d3;
 
 const SIZE_MIN = 500;          // HHS lists breaches of 500+ people
 const SIZE_MAX = 2e8;          // just above the largest (Change Healthcare, 192.7M)
-const STUB = 0.4;              // width of the 0–500 stretch, in log10 units (≈7% of the axis unzoomed)
-// Axis position of a size: linear from 0 to 500, then log10 (continuous at 500).
-const T = (v) => (v <= SIZE_MIN ? STUB * Math.max(v, 0) / SIZE_MIN : STUB + Math.log10(v / SIZE_MIN));
-const Tinv = (u) => (u <= STUB ? SIZE_MIN * Math.max(u, 0) / STUB : SIZE_MIN * 10 ** (u - STUB));
-// Brush snap points. The low end snaps to 0 (every breach is 500+, so "from 0" = "from 500").
-const NICE = [0];
+const AXIS_MIN = 350;          // axis start: puts the 500s ~9–12px inside the plot (unzoomed)
+// Axis position of a size (log10), and back.
+const T = (v) => Math.log10(Math.max(v, AXIS_MIN));
+const Tinv = (u) => 10 ** u;
+// Brush snap points. The low end snaps to the axis start, which means "from 0" in the
+// filter (every breach is 500+).
+const NICE = [AXIS_MIN];
 for (let e = 3; e <= 8; e++) for (const m of [1, 2, 5]) if (m * 10 ** e <= SIZE_MAX) NICE.push(m * 10 ** e);
 const HOVER_DELAY = 250;
 const PICK_RADIUS = 9;         // px: hover/click picks the nearest dot within this distance
@@ -138,7 +138,7 @@ export function create(el, { data, actions, hover }) {
   let tableHover = null;        // breach ids hovered in the detail table (G), when it exists
 
   // ----- Scales: xBase maps T(people) to stage x; the zoom works in the same coordinates -----
-  const xBase = d3.scaleLinear().domain([0, T(SIZE_MAX)]);
+  const xBase = d3.scaleLinear().domain([T(AXIS_MIN), T(SIZE_MAX)]);
   const zx = () => transform.rescaleX(xBase);
   const X = (v) => zx()(T(v));
   const invX = (px) => Tinv(zx().invert(px));
@@ -168,7 +168,7 @@ export function create(el, { data, actions, hover }) {
 
   // ----- Size brush (outward snapping to round numbers) -----
   const brush = d3.brushX();
-  const snapDown = (v) => NICE.filter((n) => n <= v * 1.0001).at(-1) ?? 0;
+  const snapDown = (v) => NICE.filter((n) => n <= v * 1.0001).at(-1) ?? AXIS_MIN;
   const snapUp = (v) => NICE.find((n) => n >= v * 0.9999) ?? SIZE_MAX;
   function snap([p0, p1]) {
     const lo = snapDown(invX(p0));
@@ -237,7 +237,7 @@ export function create(el, { data, actions, hover }) {
   function redrawBrush() {
     if (!geo || !model) return;
     const s = model.size;
-    const px = s ? [X(Math.max(s[0], 0)), X(Math.min(s[1], SIZE_MAX))].map((v) => Math.max(M.left, Math.min(M.left + geo.PW, v))) : null;
+    const px = s ? [X(Math.max(s[0], AXIS_MIN)), X(Math.min(s[1], SIZE_MAX))].map((v) => Math.max(M.left, Math.min(M.left + geo.PW, v))) : null;
     gBrush.call(brush.move, px && px[1] - px[0] > 0.5 ? px : null);
   }
 
@@ -494,28 +494,21 @@ export function create(el, { data, actions, hover }) {
   }
 
   // Axis: a short tick at every round value; labels fade in as there's room, most
-  // important first (0, then 1, 10, 100… then 5s, then 2s…), so they never jump between sets.
+  // important first (1, 10, 100… then 5s, then 2s…), so they never jump between sets.
   function drawAxis() {
     const { PW, plotBottom } = geo;
     const [a, b] = [invX(M.left), invX(M.left + PW)];
-    let cands = b > SIZE_MIN ? d3.scaleLog().domain([Math.max(a, SIZE_MIN), b]).ticks(40).filter((v) => v >= a && v <= b) : [];
+    let cands = d3.scaleLog().domain([a, b]).ticks(40).filter((v) => v >= a && v <= b);
     if (cands.length > 60) cands = cands.filter((v) => [1, 2, 5].includes(+String(v / 10 ** Math.floor(Math.log10(v))).slice(0, 3)));
-    // The 0–500 stretch: 0 and 500, plus evenly spaced ticks once it's zoomed wide enough.
-    if (a < SIZE_MIN) {
-      const stubPx = X(SIZE_MIN) - X(0);
-      const stub = stubPx >= 150 ? d3.ticks(0, SIZE_MIN, Math.floor(stubPx / 60)) : [0, SIZE_MIN];
-      cands = [...new Set([...stub.filter((v) => v >= a - 1e-6 && v <= b), ...cands])];
-    }
     const lead = (v) => Math.round(v / 10 ** Math.floor(Math.log10(v)) * 1000) / 1000;
     // Significant digits (600 → 1, 550 → 2, 555 → 3): rounder numbers get labels first when zoomed in.
     const sig = (v) => String(Math.round(v)).replace(/0+$/, "").length;
-    const rank = (v) => (v === 0 ? -1 : sig(v) === 1 ? { 1: 0, 5: 1, 2: 2 }[lead(v)] ?? 3 : 2 + sig(v));
+    const rank = (v) => (sig(v) === 1 ? { 1: 0, 5: 1, 2: 2 }[lead(v)] ?? 3 : 2 + sig(v));
     const order = [...cands].sort((p, q) => rank(p) - rank(q) || p - q);
     const placed = [];
     for (const v of order) {
       const x = X(v);
-      // "0" is one narrow character, so it can sit closer to its neighbor.
-      if (placed.every((u) => Math.abs(X(u) - x) >= (u === 0 || v === 0 ? 26 : 40))) placed.push(v);
+      if (placed.every((u) => Math.abs(X(u) - x) >= 40)) placed.push(v);
     }
     const labeled = new Set(placed);
     gAxis.attr("transform", `translate(0,${plotBottom})`);
@@ -530,17 +523,9 @@ export function create(el, { data, actions, hover }) {
     gAxis.selectAll("line.base").data([null]).join("line").attr("class", "base").attr("x1", M.left).attr("x2", M.left + PW).attr("y1", 1.5).attr("y2", 1.5);
     gAxis.selectAll("text.title").data([null]).join("text").attr("class", "title")
       .attr("x", M.left + PW).attr("y", 29).attr("text-anchor", "end")
-      .text(transform.k > 1.001 ? `people affected (log scale above 500) · zoomed ×${d3.format(".2~r")(transform.k)}` : "people affected (log scale above 500)");
-    // Axis break halfway between 0 and 500: the scale changes from linear to log there.
-    const bx = X(SIZE_MIN / 2);
-    gAxis.selectAll("g.brk").data(bx >= M.left + 3 && bx <= M.left + PW - 3 ? [null] : []).join((e) => {
-      const g = e.append("g").attr("class", "brk");
-      g.append("rect").attr("x", -3).attr("y", -1).attr("width", 6).attr("height", 5);
-      g.append("path").attr("d", "M-4,5 L-1,-2 M1,5 L4,-2");
-      return g;
-    }).attr("transform", `translate(${bx},0)`).raise();
-    // Gridlines in the lanes for the labeled values (none at 0, the plot's edge).
-    gGrid.selectAll("line").data(placed.filter((v) => v > 0), (v) => v).join("line")
+      .text(transform.k > 1.001 ? `people affected (log scale) · zoomed ×${d3.format(".2~r")(transform.k)}` : "people affected (log scale)");
+    // Gridlines in the lanes for the labeled values.
+    gGrid.selectAll("line").data(placed, (v) => v).join("line")
       .attr("x1", X).attr("x2", X).attr("y1", 2).attr("y2", plotBottom);
   }
 
