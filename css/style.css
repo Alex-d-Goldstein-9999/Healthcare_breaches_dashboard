@@ -371,4 +371,50 @@ body {
   background: rgba(255,255,255,.85); padding: 8px; pointer-events: none;
 }
 
+/* ---- E. Breach size --------------------------------------------------------- */
+.sz-header { flex-wrap: wrap; }
+.sz-zoom { margin-left: auto; display: inline-flex; gap: 4px; }
+.sz-zoom .tm-btn { min-width: 26px; }
+.sz-zoom .tm-btn[disabled] { opacity: .4; cursor: default; }
+.sz-svg, .sz-csvg { display: block; overflow: visible; }
+.sz-lane-bg { fill: #f6f7f9; }
+.sz-type { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: start; }
+.sz-sub { font-size: 10.5px; fill: var(--muted); text-anchor: end; font-variant-numeric: tabular-nums; }
+.sz-grid line { stroke: #e7eaee; }
+.sz-axis text { font-size: 10px; fill: var(--muted); }
+.sz-axis text.title { font-size: 10px; }
+.sz-med .casing { stroke: #fff; stroke-width: 5; }
+.sz-med .tick { stroke: #111827; stroke-width: 2.5; }
+.sz-mark circle { fill: none; pointer-events: none; }
+.sz-mark .casing { stroke: #fff; stroke-width: 4; }
+.sz-mark .ring { stroke: #111827; stroke-width: 2; }
+.sz-mark.is-hover .ring { stroke: #4b5563; stroke-width: 1.5; }
+/* Dragging inside the size range starts a new one, like the timeline. */
+.sz-brush .selection { fill: var(--accent); fill-opacity: .06; stroke: var(--accent); stroke-opacity: .5; pointer-events: none; }
+.sz-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.sz-lg { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.sz-k { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.sz-k-vendor { background: #e07b39; }
+.sz-k-direct { background: #3b6fb6; }
+.sz-k-ph { border: 1.5px solid #6b7280; width: 7px; height: 7px; }
+.sz-k-med { width: 3px; height: 12px; border-radius: 1px; background: #111827; }
+.sz-k-line { width: 16px; height: 2px; border-radius: 1px; background: #1f2937; }
+.sz-k-line.us { background: repeating-linear-gradient(90deg, #8a8a8a 0 5px, transparent 5px 9px); }
+.sz-ctitle { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.sz-csvg .gx, .sz-csvg .gy { stroke: #e7eaee; }
+.sz-csvg .tx, .sz-csvg .ty, .sz-csvg .xtitle { font-size: 10px; fill: var(--muted); }
+.sz-csvg path.cl { fill: none; stroke-width: 2; }
+.sz-csvg path.cl.sel { stroke: #1f2937; }
+.sz-csvg path.cl.us { stroke: #8a8a8a; stroke-dasharray: 5 4; }
+.sz-csvg .call circle { fill: #1f2937; stroke: #fff; stroke-width: 2; }
+.sz-csvg .call .cv { font-size: 12px; font-weight: 700; fill: var(--ink); }
+.sz-csvg .call .cl2 { font-size: 10px; fill: var(--muted); }
+.sz-csvg .hit { fill: transparent; }
+.sz-csvg .hair { stroke: #9ca3af; stroke-width: 1; pointer-events: none; }
+.sz-foot { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.sz-empty {
+  position: absolute; inset: 35% 0 auto; text-align: center; color: var(--muted);
+  background: rgba(255,255,255,.85); padding: 8px; pointer-events: none;
+}
+
 .app-footer { padding: 0 20px 20px; color: var(--muted); font-size: 12px; }
