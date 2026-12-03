@@ -37,7 +37,7 @@ export function initialState() {
       shareType: "Hacking/IT Incident",  // breach type tracked      (B: panel 3)
       shareSmooth: "auto",               // "auto" | "raw" | "rolling" (B: panel 3)
                                          //   auto = 3-yr rolling when a region is picked
-      mapMeasure: "perMillion",          // "perMillion" | "count" | "peoplePerResident" (C)
+      mapMeasure: "count",               // "count" | "perMillion" | "peoplePerResident" (C)
       sizeTab: "distribution",           // "distribution" | "concentration" (E)
       tableSort: { key: "people", dir: "desc" },  // (G)
     },

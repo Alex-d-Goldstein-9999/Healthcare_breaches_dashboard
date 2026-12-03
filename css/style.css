@@ -263,7 +263,8 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 /* ---- C. State map ---------------------------------------------------------- */
 .tm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .tm-toolbar .seg { margin-left: auto; }
-.tm-toolbar .seg button { padding: 3px 7px; }
+.tm-toolbar .seg button { padding: 3px 6px; font-size: 11.5px; }
+.tm-toolbar .tm-btn { padding: 3px 6px; font-size: 11.5px; }
 .tm-btn {
   border: 1px solid #cfd5dd; border-radius: 6px; background: #fff; color: var(--ink);
   font: inherit; font-size: 12px; padding: 3px 7px; cursor: pointer; white-space: nowrap;
@@ -306,6 +307,9 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 .tm-legend .lg-scale { flex-basis: 100%; display: flex; align-items: flex-start; gap: 10px; }
 .tm-legend .lg-zero { display: inline-flex; align-items: center; gap: 4px; }
 .tm-legend .lg-swatch { width: 14px; height: 10px; border-radius: 2px; }
+.tm-legend .lg-swatch-zero { box-shadow: inset 0 0 0 1px #c3c9d2; }
+/* A state with no breaches: white tile, thin grey outline */
+.tile.is-zero .tile-fill { stroke: #c3c9d2; stroke-width: 1; }
 .tm-legend .lg-gradbox { flex: 1; max-width: 340px; }
 .tm-legend .lg-grad { height: 10px; border-radius: 2px; }
 .tm-legend .lg-ticks { position: relative; height: 16px; }

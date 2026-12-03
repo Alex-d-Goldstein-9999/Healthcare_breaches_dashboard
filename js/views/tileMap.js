@@ -39,8 +39,12 @@ const PAD = 3;             // room around the grid for region outlines
 // Continuous log color over the sequential blue ramp (light -> dark). A state with no
 // breaches under the current filters gets its own light grey, since log(0) has no shade.
 const ramp = d3.piecewise(d3.interpolateLab, COLORS.seq);
-const rampC = (t) => ramp(0.06 + 0.94 * t);
-const ZERO = "#eceef1";
+// The smallest non-zero value starts at a clearly visible blue (not near-white), so a
+// state with 1 breach never looks like one with none; it still darkens smoothly from there.
+const LOW = 0.22;
+const rampC = (t) => ramp(0.06 + 0.94 * (LOW + (1 - LOW) * t));
+// No breaches at all: a white tile with a thin grey outline ("nothing here").
+const ZERO = "#ffffff";
 
 function makeColor(values) {
   const pos = values.filter((v) => v > 0);
@@ -62,7 +66,7 @@ const ordinal = (n) => {
 // Tab order = object order.
 const MEASURES = {
   count: {
-    label: "Breaches",
+    label: "Total breaches",
     title: "Breaches reported",
     value: (d) => d.n,
     us: (t, k) => t.n / k,
@@ -392,7 +396,8 @@ export function create(el, { data, actions, hover }) {
     });
     tiles.attr("transform", (d) => `translate(${ox + d.tileCol * pitch},${PAD + d.tileRow * pitch})`)
       .classed("is-picked", (d) => d.picked)
-      .classed("is-neighbor", (d) => d.neighbor);
+      .classed("is-neighbor", (d) => d.neighbor)
+      .classed("is-zero", (d) => !(d.value > 0));
     tiles.select(".tile-fill").attr("width", size).attr("height", size).attr("rx", 3).attr("fill", (d) => d.color);
     // Selection outlines sit inside the tile so they never cover a neighbor. A dark line on
     // a white band (casing): the white shows on dark tiles, the dark line on light ones.
@@ -418,7 +423,7 @@ export function create(el, { data, actions, hover }) {
     const row = legend.append("div").attr("class", "lg-scale");
     if (c.hasZero) {
       const z = row.append("span").attr("class", "lg-zero");
-      z.append("span").attr("class", "lg-swatch").style("background", ZERO);
+      z.append("span").attr("class", "lg-swatch lg-swatch-zero").style("background", ZERO);
       z.append("span").text("0");
     }
     if (!c.scale) return;

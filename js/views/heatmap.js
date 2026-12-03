@@ -13,15 +13,14 @@
 //         the year filter narrows the columns to the selected years. Rolling pools whole
 //         years, so it reads select(["locations","dateRange"]) to reach the 2 years before.
 //         US comparison in tooltips: the same with "region" also ignored.
-// Writes: filters.locations: click a row (label, cells or bar) = only that location,
-//         click again = clear, Shift/Ctrl/Cmd-click = add/remove;
+// Writes: filters.locations: click a row (label, cells or bar) to add that location, click
+//         it again to remove it (no Shift needed, same as entity types in E);
 //         hover: the hovered cell (location + year), for views that use it.
 // Tasks:  U1T1.
 
 import { setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
 import { COLORS, LOCATIONS } from "../constants.js";
 import { regionLabel, dateRangeLabel } from "../filters.js";
-import { isAdditive } from "../actions.js";
 
 const d3 = window.d3;
 
@@ -188,7 +187,7 @@ export function create(el, { data, actions, hover }) {
       g.append("rect").attr("class", "hm-pick");
       g.append("rect").attr("class", "hm-bar");
       g.append("text").attr("class", "hm-bar-label");
-      g.on("click", (event, r) => actions.clickValue("locations", r.loc, isAdditive(event), SOURCE));
+      g.on("click", (event, r) => actions.clickValue("locations", r.loc, true, SOURCE));   // click = add/remove
       // The whole row band hovers as one: over the grid it picks the year under the pointer,
       // anywhere else (name, gaps, bar) it's the row as a whole.
       g.on("pointermove", onRowMove).on("pointerleave", cancelHover);
