@@ -343,7 +343,11 @@ body {
 .hm-body { display: flex; flex-direction: column; gap: 8px; position: relative; }
 .hm-svg { display: block; overflow: visible; }
 .hm-hit { fill: transparent; cursor: pointer; }
-.hm-row.is-hover .hm-hit { fill: #f2f5f9; }
+/* Hover = neutral grey band; selected = a clearly blue band (plus the dark frame around
+   its cells), so the two never look alike. */
+.hm-row.is-hover .hm-hit { fill: #f0f0f0; }
+.hm-row.is-picked .hm-hit { fill: #dbe7f7; }
+.hm-row.is-picked.is-hover .hm-hit { fill: #cfdff4; }
 .hm-label { font-size: 12px; fill: var(--ink); }
 .hm-row.is-picked .hm-label { font-weight: 700; }
 .hm-cell.is-faded { opacity: .35; }
