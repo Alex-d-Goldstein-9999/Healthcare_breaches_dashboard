@@ -10,24 +10,24 @@
 //     − / + / Reset). While zoomed, a scroll bar under the axis pans (drag), zooms (drag
 //     its ends) or jumps (click the track). Dots get bolder and a bit larger as you zoom in.
 //   - Hover picks the nearest breach within a few px.
-//   - Click a breach to mark it (state.selectedBreach; its card will live in G); click it
-//     again to unmark. Clicking anywhere else in the lanes clears the size filter and the mark.
+//   - Click breaches to mark them (several allowed; state.selectedBreaches; their cards will
+//     live in G); click one again to unmark it. "Deselect all" (left of the zoom buttons)
+//     appears while any are marked. Clicking anywhere else in the lanes clears the size filter.
 //   - Drag across the lanes to set the size filter; it snaps outward to round numbers
 //     (500, 1k, 2k, 5k…), and a tooltip shows the range and how many breaches it holds.
-//   - Click an entity type's name area to filter to it (Shift/Ctrl/Cmd-click adds/removes);
-//     grey band on hover, blue band + frame when selected, like the storage heatmap.
+//   - Click an entity type's name area to add it to the filter, click it again to remove it
+//     (no Shift needed); grey band on hover, blue band when selected.
 // Concentration: share of all victims (people affected) that the largest breaches account
 //   for; x = largest breaches as a share of all breaches (log), y = cumulative share of
 //   victims; selection solid, US dashed when a region is picked.
 // Reads:  dots: select(["size","entityTypes"]) (ignores its own two filters, so every lane
 //         stays); concentration: select(["size"]) and, with a region, select(["size","region"]).
-// Writes: filters.size, filters.entityTypes; display.sizeTab; selectedBreach; hover.
+// Writes: filters.size, filters.entityTypes; display.sizeTab; selectedBreaches; hover.
 // Tasks:  U1T4, U2T2, U2T3.
 
 import { setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
 import { COLORS, ENTITY_TYPES } from "../constants.js";
 import { regionLabel } from "../filters.js";
-import { isAdditive } from "../actions.js";
 
 const d3 = window.d3;
 
@@ -68,6 +68,8 @@ export function create(el, { data, actions, hover }) {
   const body = setupPanel(el, "E. Breach size");
   const header = d3.select(el).select(".panel-header").classed("sz-header", true);
   const zoomBtns = header.append("div").attr("class", "sz-zoom");
+  const clearMarks = zoomBtns.append("button").attr("type", "button").attr("class", "tm-btn sz-clear-marks")
+    .on("click", () => actions.clearBreaches(SOURCE));
   zoomBtns.append("button").attr("type", "button").attr("class", "tm-btn").attr("aria-label", "Zoom out").text("−")
     .on("click", () => stage.transition().duration(250).call(zoom.scaleBy, 1 / 2));
   zoomBtns.append("button").attr("type", "button").attr("class", "tm-btn").attr("aria-label", "Zoom in").text("+")
@@ -89,7 +91,6 @@ export function create(el, { data, actions, hover }) {
   const front = stage.append("svg").attr("class", "sz-front");
   const clipId = "sz-clip";
   const clipRect = front.append("defs").append("clipPath").attr("id", clipId).append("rect");
-  const gFrames = front.append("g");
   const gMed = front.append("g").attr("clip-path", `url(#${clipId})`);
   const gMarks = front.append("g").attr("clip-path", `url(#${clipId})`);
   const gAxis = front.append("g").attr("class", "sz-axis");
@@ -212,14 +213,13 @@ export function create(el, { data, actions, hover }) {
       if (isClick) {
         const p = pick(px, py);
         if (p) {
-          // A breach: mark it (or unmark it); the size filter stays.
-          actions.selectBreach(p.d.id !== model.selectedBreach ? p.d.id : null, SOURCE);
-          redrawBrush();
+          // A breach: mark it, or unmark it if it was marked; the size filter stays.
+          actions.toggleBreach(p.d.id, SOURCE);
+        } else if (model.size) {
+          // Anywhere else: clear the size filter (marked breaches stay).
+          actions.setSize(null, SOURCE);
         } else {
-          // Anywhere else: clear the size filter and the mark.
-          if (model.size) actions.setSize(null, SOURCE);
-          if (model.selectedBreach != null) actions.selectBreach(null, SOURCE);
-          if (!model.size && model.selectedBreach == null) redrawBrush();
+          redrawBrush();
         }
         return;
       }
@@ -304,7 +304,7 @@ export function create(el, { data, actions, hover }) {
     row(d.state ?? "–", `${d.entityType} · ${fmtDate(d.date)}`);
     row(d.vendor ? "Vendor" : "No vendor", d.breachTypes.join(", "));
     row("Where", d.locations.join(", "));
-    if (d.id === model.selectedBreach) div.append("div").attr("class", "tt-section").text("Marked · click again to unmark");
+    if (model.marked.has(d.id)) div.append("div").attr("class", "tt-section").text("Marked · click again to unmark");
   }
   function buildBlockTip(div, b) {
     const rows = b.lanes.flatMap((l) => model.byLane.get(l.key) ?? []);
@@ -391,7 +391,7 @@ export function create(el, { data, actions, hover }) {
         .on("pointerenter", (event, b) => blockEnter(b, event))
         .on("pointermove", (event) => { lastPointer = event; tip.move(event); })
         .on("pointerleave", blockLeave)
-        .on("click", (event, b) => actions.clickValue("entityTypes", b.type, isAdditive(event), SOURCE));
+        .on("click", (event, b) => actions.clickValue("entityTypes", b.type, true, SOURCE));   // click = add/remove
       return s;
     });
     g.classed("is-picked", (b) => picked.has(b.type)).classed("is-hover", (b) => b.type === hoverBlock);
@@ -408,17 +408,6 @@ export function create(el, { data, actions, hover }) {
     }).call((s) => s.select(".sz-lane-bg").attr("x", M.left).attr("y", (l) => l.y + 1).attr("width", PW).attr("height", LANE_H - 2).attr("rx", 3))
       .call((s) => s.select(".sz-sub").attr("x", M.left - 6).attr("y", (l) => l.y + LANE_H / 2).attr("dy", "0.35em")
         .text((l) => `${l.vendor ? "vendor" : "no vendor"} ${fmtInt(model.byLane.get(l.key)?.length ?? 0)}`));
-
-    // Frame around a selected type's lanes (over the dots), like the storage heatmap.
-    gFrames.selectAll("g.sz-frame").data(blocks.filter((b) => picked.has(b.type)), (b) => b.type).join((e) => {
-      const s = e.append("g").attr("class", "sz-frame");
-      s.append("rect").attr("class", "casing");
-      s.append("rect").attr("class", "line");
-      return s;
-    }).selectAll("rect")
-      .attr("x", M.left - 2).attr("width", PW + 4).attr("rx", 4)
-      .attr("y", function () { return d3.select(this.parentNode).datum().lanes[0].y; })
-      .attr("height", function () { return d3.select(this.parentNode).datum().lanes.length * LANE_H; });
 
     brush.extent([[M.left, 0], [M.left + PW, plotBottom]]);
     gBrush.call(brush);
@@ -549,8 +538,8 @@ export function create(el, { data, actions, hover }) {
     const byId = new Map(pts.map((p) => [p.d.id, p]));
     const rScale = Math.min(1.7, 1 + 0.18 * Math.log2(transform.k));
     const marks = [];
-    if (model?.selectedBreach != null && byId.has(model.selectedBreach)) marks.push({ key: "sel", p: byId.get(model.selectedBreach), cls: "is-selected" });
-    if (hoverId != null && byId.has(hoverId) && hoverId !== model?.selectedBreach) marks.push({ key: "hov", p: byId.get(hoverId), cls: "is-hover" });
+    for (const id of model?.marked ?? []) if (byId.has(id)) marks.push({ key: `m${id}`, p: byId.get(id), cls: "is-selected" });
+    if (hoverId != null && byId.has(hoverId) && !model?.marked.has(hoverId)) marks.push({ key: "hov", p: byId.get(hoverId), cls: "is-hover" });
     for (const id of tableHover ?? []) if (byId.has(id)) marks.push({ key: `t${id}`, p: byId.get(id), cls: "is-hover" });
     gMarks.selectAll("g.sz-mark").data(marks, (m) => m.key).join((e) => {
       const g = e.append("g").attr("class", "sz-mark");
@@ -656,7 +645,7 @@ export function create(el, { data, actions, hover }) {
       model = {
         rows, sizeRows: concRows, regionOn,
         byLane: d3.group(rows, (d) => `${d.entityType}|${d.vendor}`),
-        size: state.filters.size, entityTypes: state.filters.entityTypes, selectedBreach: state.selectedBreach,
+        size: state.filters.size, entityTypes: state.filters.entityTypes, marked: new Set(state.selectedBreaches),
         selLabel: regionOn ? regionLabel(state.filters.region, data) : "All US",
         lorenzSel: lorenz(concRows),
         lorenzUS: regionOn ? lorenz(select(["size", "region"])) : { n: 0, pts: [] },
@@ -666,6 +655,8 @@ export function create(el, { data, actions, hover }) {
       dist.style("display", tab === "distribution" ? null : "none");
       conc.style("display", tab === "concentration" ? null : "none");
       zoomBtns.style("display", tab === "distribution" ? null : "none");
+      const nMarked = state.selectedBreaches.length;
+      clearMarks.style("display", nMarked ? null : "none").text(`Deselect all (${nMarked})`);
       empty.style("display", rows.length ? "none" : null);
 
       cTitle.text("Share of all victims affected by the largest breaches");

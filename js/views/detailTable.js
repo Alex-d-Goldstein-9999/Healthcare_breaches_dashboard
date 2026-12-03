@@ -4,8 +4,8 @@
 //         people affected, breach type, locations, vendor, placeholder badge.
 //         Clicking a row opens a detail card with OCR's summary (breach.description);
 //         breaches still under investigation show "No OCR summary yet".
-// Reads:  filtered breaches; state.display.tableSort; state.selectedBreach.
-// Writes: display.tableSort (click a header); selectedBreach (click a row); hover (row hover).
+// Reads:  filtered breaches; state.display.tableSort; state.selectedBreaches.
+// Writes: display.tableSort (click a header); selectedBreaches (click a row); hover (row hover).
 // Extras: CSV export of the current rows.
 // Tasks:  U1T4, U2T4, U3T3.
 

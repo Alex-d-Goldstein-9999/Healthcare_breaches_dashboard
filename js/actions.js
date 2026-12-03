@@ -83,8 +83,15 @@ export function createActions(store) {
     setDisplay(key, value, source = "unknown") {
       update((s) => { s.display[key] = value; }, source);
     },
-    selectBreach(id, source = "unknown") {
-      update((s) => { s.selectedBreach = id; }, source);
+    // Marked breaches: clicking one adds it, clicking it again removes it.
+    toggleBreach(id, source = "unknown") {
+      update((s) => {
+        s.selectedBreaches = s.selectedBreaches.includes(id)
+          ? s.selectedBreaches.filter((x) => x !== id) : [...s.selectedBreaches, id];
+      }, source);
+    },
+    clearBreaches(source = "unknown") {
+      update((s) => { s.selectedBreaches = []; }, source);
     },
   };
 }

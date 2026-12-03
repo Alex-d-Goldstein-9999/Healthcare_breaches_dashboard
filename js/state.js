@@ -41,7 +41,7 @@ export function initialState() {
       sizeTab: "distribution",           // "distribution" | "concentration" (E)
       tableSort: { key: "people", dir: "desc" },  // (G)
     },
-    selectedBreach: null,                // breach id shown in the detail card, or null
+    selectedBreaches: [],                // ids of breaches the user marked (dots in E, rows in G)
   };
 }
 
