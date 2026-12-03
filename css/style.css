@@ -196,6 +196,9 @@ body {
   padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.12);
 }
 
+/* Chart labels never get text-selected (Shift-click is multi-select everywhere). */
+svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user-select: none; }
+
 /* ---- Shared small controls ----------------------------------------------- */
 .seg { display: inline-flex; border: 1px solid #cfd5dd; border-radius: 6px; overflow: hidden; pointer-events: auto; }
 .seg button {
@@ -376,9 +379,35 @@ body {
 .sz-zoom { margin-left: auto; display: inline-flex; gap: 4px; }
 .sz-zoom .tm-btn { min-width: 26px; }
 .sz-zoom .tm-btn[disabled] { opacity: .4; cursor: default; }
-.sz-svg, .sz-csvg { display: block; overflow: visible; }
-.sz-lane-bg { fill: #f6f7f9; }
-.sz-type { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: start; }
+/* Layers: back SVG (boxes, labels, gridlines) / canvas (dots) / front SVG (medians, rings,
+   axis, brushes). The front SVG lets clicks through except on its brushes. */
+.sz-stage { position: relative; }
+.sz-back { display: block; }
+.sz-canvas, .sz-front { position: absolute; top: 0; left: 0; }
+.sz-canvas { pointer-events: none; }
+.sz-front { pointer-events: none; overflow: visible; }
+.sz-front .overlay, .sz-brush .handle, .sz-scroll .selection, .sz-scroll .handle { pointer-events: all; }
+.sz-csvg { display: block; overflow: visible; }
+/* One shaded box per entity type: grey on hover, blue when selected (like the heatmap) */
+.sz-card { fill: #f6f7f9; }
+.sz-block.is-hover .sz-card { fill: #eceef1; }
+.sz-block.is-picked .sz-card { fill: #dbe7f7; }
+.sz-block.is-picked.is-hover .sz-card { fill: #cfdff4; }
+.sz-lane-bg { fill: #fff; }
+.sz-label-hit { fill: transparent; cursor: pointer; }
+.sz-frame rect { fill: none; }
+.sz-frame .casing { stroke: #fff; stroke-width: 5; }
+.sz-frame .line { stroke: #111827; stroke-width: 2; }
+/* Axis: every round value gets a short tick; labels fade in/out as space allows */
+.sz-axis .tk .mark { stroke: #b8bfc9; }
+.sz-axis .tk .t { opacity: 0; transition: opacity .2s; }
+.sz-axis .tk.is-labeled .t { opacity: 1; }
+.sz-axis .base { stroke: #c3c9d2; }
+/* Scroll bar while zoomed: track + thumb (the visible window) */
+.sz-scroll .track { fill: #eceef1; }
+.sz-scroll .selection { fill: #9aa7b8; fill-opacity: .9; stroke: none; rx: 3; cursor: grab; }
+.sz-scroll .overlay { cursor: pointer; }
+.sz-type { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: start; pointer-events: none; }
 .sz-sub { font-size: 10.5px; fill: var(--muted); text-anchor: end; font-variant-numeric: tabular-nums; }
 .sz-grid line { stroke: #e7eaee; }
 .sz-axis text { font-size: 10px; fill: var(--muted); }
@@ -402,7 +431,8 @@ body {
 .sz-k-line.us { background: repeating-linear-gradient(90deg, #8a8a8a 0 5px, transparent 5px 9px); }
 .sz-ctitle { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
 .sz-csvg .gx, .sz-csvg .gy { stroke: #e7eaee; }
-.sz-csvg .tx, .sz-csvg .ty, .sz-csvg .xtitle { font-size: 10px; fill: var(--muted); }
+.sz-csvg .tx, .sz-csvg .ty { font-size: 10px; fill: var(--muted); }
+.sz-csvg .xtitle, .sz-csvg .ytitle { font-size: 11px; fill: var(--ink); font-weight: 600; }
 .sz-csvg path.cl { fill: none; stroke-width: 2; }
 .sz-csvg path.cl.sel { stroke: #1f2937; }
 .sz-csvg path.cl.us { stroke: #8a8a8a; stroke-dasharray: 5 4; }

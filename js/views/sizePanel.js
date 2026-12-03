@@ -1,28 +1,33 @@
 // E. Breach size: Distribution and Concentration tabs
 //
-// Distribution: one dot per breach on a log axis of people affected. Each entity type has
-//   two lanes, vendor involved (orange) and no vendor (blue); Business Associates only have
-//   the vendor lane (they count as vendor-involved by definition). Crowded lanes are
-//   jittered and translucent, sparse ones laid out as a beeswarm. Hollow ring = potential
-//   placeholder (500 or 501 people). Dark tick = the lane's median (lanes with 3+ breaches).
-//   - Zoom: all lanes share one axis and zoom together (trackpad pinch or Ctrl + wheel;
-//     sideways swipe pans; − / + / Reset buttons). Up/down scrolling still scrolls the page.
-//   - Hover picks the nearest breach within a few px (no need to land exactly on a dot).
+// Distribution: one dot per breach on a log axis of people affected. Each entity type sits
+//   in its own shaded box with two lanes, vendor involved (orange) and no vendor (blue);
+//   Business Associates only have the vendor lane (vendor-involved by definition). Crowded
+//   lanes are jittered and translucent, sparse ones laid out as a beeswarm. Hollow ring =
+//   potential placeholder (500 or 501 people). Dark tick = the lane's median (3+ breaches).
+//   - Dots are drawn on a canvas (fast); labels, medians, rings, axis and brushes are SVG.
+//   - Zoom: all lanes share one axis (trackpad pinch or Ctrl + wheel; sideways swipe pans;
+//     − / + / Reset). While zoomed, a scroll bar under the axis pans (drag), zooms (drag
+//     its ends) or jumps (click the track). Dots get bolder and a bit larger as you zoom in.
+//   - Hover picks the nearest breach within a few px.
 //   - Click a breach to mark it (state.selectedBreach; its card will live in G); click it
-//     again, or empty space, to unmark.
+//     again to unmark. Clicking anywhere else in the lanes clears the size filter and the mark.
 //   - Drag across the lanes to set the size filter; it snaps outward to round numbers
-//     (500, 1k, 2k, 5k, 10k…) so every dot the brush touches is included.
-// Concentration: share of all people affected held by the largest breaches (x = top % of
-//   breaches on a log scale, largest first); selection solid, US dashed when a region is
-//   picked; callouts at the largest breach, 1% and 10%.
-// Reads:  select(["size"]) (ignores its own size filter: dots outside it are faded);
-//         US line: select(["size","region"]); state.display.sizeTab; state.selectedBreach.
-// Writes: filters.size; display.sizeTab; selectedBreach; hover (the hovered breach).
+//     (500, 1k, 2k, 5k…), and a tooltip shows the range and how many breaches it holds.
+//   - Click an entity type's name area to filter to it (Shift/Ctrl/Cmd-click adds/removes);
+//     grey band on hover, blue band + frame when selected, like the storage heatmap.
+// Concentration: share of all victims (people affected) that the largest breaches account
+//   for; x = largest breaches as a share of all breaches (log), y = cumulative share of
+//   victims; selection solid, US dashed when a region is picked.
+// Reads:  dots: select(["size","entityTypes"]) (ignores its own two filters, so every lane
+//         stays); concentration: select(["size"]) and, with a region, select(["size","region"]).
+// Writes: filters.size, filters.entityTypes; display.sizeTab; selectedBreach; hover.
 // Tasks:  U1T4, U2T2, U2T3.
 
 import { setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
 import { COLORS, ENTITY_TYPES } from "../constants.js";
 import { regionLabel } from "../filters.js";
+import { isAdditive } from "../actions.js";
 
 const d3 = window.d3;
 
@@ -33,9 +38,11 @@ for (let e = 3; e <= 8; e++) for (const m of [1, 2, 5]) if (m * 10 ** e <= SIZE_
 const HOVER_DELAY = 250;
 const PICK_RADIUS = 9;         // px: hover/click picks the nearest dot within this distance
 const LANE_H = 26;
-const TYPE_GAP = 10;
+const BLOCK_PAD = 5;           // space inside each entity type's box above/below its lanes
+const BLOCK_GAP = 8;           // white space between boxes
 const M = { left: 198, right: 14 };
 const SPARSE = 90;             // lanes with this many dots or fewer are laid out as a beeswarm
+const MAX_ZOOM = 64;
 
 const SHORT = {
   "Healthcare Provider": "Provider",
@@ -45,17 +52,16 @@ const SHORT = {
 };
 const fmtPeople = (n) => d3.format(".3~s")(n).replace("G", "B");
 const fmtDate = d3.utcFormat("%b %-d, %Y");
-// Stable pseudo-random jitter per breach id, so dots don't jump between redraws.
-const rand = (id, salt) => {
+const rand = (id, salt) => {            // stable jitter per breach, so dots don't jump
   const v = Math.sin(id * 12.9898 + salt * 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
 
-// Lanes in order: each type's vendor lane, then its no-vendor lane (BAs: vendor only).
-const LANES = ENTITY_TYPES.flatMap((type) => (type === "Business Associate"
-  ? [{ type, vendor: true }]
-  : [{ type, vendor: true }, { type, vendor: false }]))
-  .map((l, i, all) => ({ ...l, key: `${l.type}|${l.vendor}`, first: i === 0 || all[i - 1].type !== l.type }));
+// Entity type blocks, each with its lanes (vendor first; Business Associates: vendor only).
+const BLOCKS = ENTITY_TYPES.map((type) => ({
+  type,
+  lanes: (type === "Business Associate" ? [true] : [true, false]).map((vendor) => ({ type, vendor, key: `${type}|${vendor}` })),
+}));
 
 export function create(el, { data, actions, hover }) {
   const SOURCE = "sizePanel";
@@ -63,27 +69,32 @@ export function create(el, { data, actions, hover }) {
   const header = d3.select(el).select(".panel-header").classed("sz-header", true);
   const zoomBtns = header.append("div").attr("class", "sz-zoom");
   zoomBtns.append("button").attr("type", "button").attr("class", "tm-btn").attr("aria-label", "Zoom out").text("−")
-    .on("click", () => svg.transition().duration(200).call(zoom.scaleBy, 1 / 2));
+    .on("click", () => stage.transition().duration(250).call(zoom.scaleBy, 1 / 2));
   zoomBtns.append("button").attr("type", "button").attr("class", "tm-btn").attr("aria-label", "Zoom in").text("+")
-    .on("click", () => svg.transition().duration(200).call(zoom.scaleBy, 2));
+    .on("click", () => stage.transition().duration(250).call(zoom.scaleBy, 2));
   const resetBtn = zoomBtns.append("button").attr("type", "button").attr("class", "tm-btn").text("Reset")
-    .on("click", () => svg.transition().duration(200).call(zoom.transform, d3.zoomIdentity));
+    .on("click", () => stage.transition().duration(250).call(zoom.transform, d3.zoomIdentity));
   const tabs = segmented(header.node(), [
     { value: "distribution", label: "Distribution" }, { value: "concentration", label: "Concentration" },
   ], (v) => actions.setDisplay("sizeTab", v, SOURCE), "Size view");
 
-  // ----- Distribution DOM -----
+  // ----- Distribution DOM: back SVG (boxes, labels) / canvas (dots) / front SVG (rest) -----
   const dist = d3.select(body).append("div").attr("class", "sz-dist");
-  const svg = dist.append("svg").attr("class", "sz-svg");
+  const stage = dist.append("div").attr("class", "sz-stage");
+  const back = stage.append("svg").attr("class", "sz-back");
+  const gCards = back.append("g");
+  const gGrid = back.append("g").attr("class", "sz-grid");
+  const canvas = stage.append("canvas").attr("class", "sz-canvas");
+  const ctx = canvas.node().getContext("2d");
+  const front = stage.append("svg").attr("class", "sz-front");
   const clipId = "sz-clip";
-  const clipRect = svg.append("defs").append("clipPath").attr("id", clipId).append("rect");
-  const gLanes = svg.append("g");
-  const gGrid = svg.append("g").attr("class", "sz-grid");
-  const gDots = svg.append("g").attr("clip-path", `url(#${clipId})`);
-  const gMed = svg.append("g").attr("clip-path", `url(#${clipId})`);
-  const gMarks = svg.append("g").attr("clip-path", `url(#${clipId})`);
-  const gAxis = svg.append("g").attr("class", "sz-axis");
-  const gBrush = svg.append("g").attr("class", "sz-brush");
+  const clipRect = front.append("defs").append("clipPath").attr("id", clipId).append("rect");
+  const gFrames = front.append("g");
+  const gMed = front.append("g").attr("clip-path", `url(#${clipId})`);
+  const gMarks = front.append("g").attr("clip-path", `url(#${clipId})`);
+  const gAxis = front.append("g").attr("class", "sz-axis");
+  const gScroll = front.append("g").attr("class", "sz-scroll");
+  const gBrush = front.append("g").attr("class", "sz-brush");
   const legend = dist.append("div").attr("class", "sz-legend");
   [["sz-k-vendor", "vendor involved"], ["sz-k-direct", "no vendor"], ["sz-k-ph", "potential placeholder"], ["sz-k-med", "median"]]
     .forEach(([cls, text]) => {
@@ -102,51 +113,56 @@ export function create(el, { data, actions, hover }) {
 
   const tip = tooltip();
   let model = null;
-  let geo = null;               // distribution geometry from the last draw
+  let geo = null;               // layout from the last full draw
   let transform = d3.zoomIdentity;
-  let points = [];              // [{ d, lane, x, y, r }] on screen, for picking
+  let pts = [];                 // one per dot: { d, lane, lv, y, r0, base, color, x }
   let quad = null;
+  let quadDirty = true;
+  let frame = null;             // pending requestAnimationFrame id
+  let fadeRange = null;         // size range shown while brushing (before it's committed)
   let hoverId = null;
+  let hoverBlock = null;
   let hoverTimer = null;
   let lastPointer = null;
   let down = null;
   let brushing = false;
   let tableHover = null;        // breach ids hovered in the detail table (G), when it exists
 
-  // ----- Scales -----
+  // ----- Scales: xBase maps log10(people) to stage x; the zoom works in the same coordinates -----
   const xBase = d3.scaleLinear().domain([Math.log10(SIZE_MIN), Math.log10(SIZE_MAX)]);
-  // xBase maps log10(people) to svg x (range set in drawDist); the zoom transform works in the
-  // same svg coordinates, so rescaleX gives the zoomed scale directly.
-  const X = (v) => transform.rescaleX(xBase)(Math.log10(Math.max(v, SIZE_MIN)));
-  const invX = (px) => 10 ** transform.rescaleX(xBase).invert(px);
+  const zx = () => transform.rescaleX(xBase);
+  const X = (v) => zx()(Math.log10(Math.max(v, SIZE_MIN)));
+  const invX = (px) => 10 ** zx().invert(px);
 
-  // ----- Zoom: pinch / Ctrl+wheel only; sideways swipe pans; no drag (drag = size brush) -----
+  // ----- Zoom (pinch / Ctrl+wheel; sideways swipe pans; no drag, since drag = size brush) -----
   const zoom = d3.zoom()
-    .scaleExtent([1, 64])
+    .scaleExtent([1, MAX_ZOOM])
     .filter((event) => event.type === "wheel" && event.ctrlKey)
-    // Trackpad pinches send many small deltas; a mouse wheel sends ~100 per notch. Scale
-    // each so a pinch feels smooth and one wheel notch is about ×1.4.
     .wheelDelta((event) => -event.deltaY * (event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002)
       * (Math.abs(event.deltaY) < 40 ? 10 : 2.5))
     .on("zoom", (event) => {
       transform = event.transform;
-      resetBtn.attr("disabled", transform.k > 1.001 ? null : true);
-      cancelHover();
-      drawDots();
+      if (hoverId !== null || hoverTimer) cancelHover();
+      schedule();
     });
-  svg.call(zoom).on("dblclick.zoom", null);
-  svg.on("wheel.pan", (event) => {
+  stage.call(zoom).on("dblclick.zoom", null);
+  stage.on("wheel.pan", (event) => {
     if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;   // let the page scroll
     event.preventDefault();
-    svg.call(zoom.translateBy, -event.deltaX / transform.k, 0);
+    stage.call(zoom.translateBy, -event.deltaX / transform.k, 0);
   });
+  // Redraw at most once per animation frame.
+  function schedule() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => { frame = null; drawFrame(); });
+  }
 
   // ----- Size brush (outward snapping to round numbers) -----
   const brush = d3.brushX();
   const snapDown = (v) => NICE.filter((n) => n <= v * 1.0001).at(-1) ?? SIZE_MIN;
   const snapUp = (v) => NICE.find((n) => n >= v * 0.9999) ?? SIZE_MAX;
   function snap([p0, p1]) {
-    let lo = snapDown(invX(p0));
+    const lo = snapDown(invX(p0));
     let hi = snapUp(invX(p1));
     if (hi <= lo) hi = NICE[Math.min(NICE.indexOf(lo) + 1, NICE.length - 1)];
     return [lo, hi];
@@ -156,29 +172,55 @@ export function create(el, { data, actions, hover }) {
     const max = hi >= SIZE_MAX ? Infinity : hi;
     return min === 0 && max === Infinity ? null : [min, max];
   };
+  const rangeText = ([lo, hi]) => {
+    const f = toFilter([lo, hi]);
+    if (!f) return "Any size";
+    if (f[0] === 0) return `Under ${d3.format("~s")(f[1])} people`;
+    if (f[1] === Infinity) return `${d3.format("~s")(f[0])}+ people`;
+    return `${d3.format("~s")(f[0])} – ${d3.format("~s")(f[1])} people`;
+  };
   brush
     .on("start", (event) => {
       if (!event.sourceEvent) return;
-      down = d3.pointer(event.sourceEvent, svg.node());
+      down = d3.pointer(event.sourceEvent, stage.node());
       brushing = true;
       cancelHover();
     })
     .on("brush", (event) => {
       if (!event.sourceEvent || !event.selection || !geo) return;
-      const [lo, hi] = snap(event.selection);
-      const px = [X(lo), X(hi)].map((v) => Math.max(M.left, Math.min(M.left + geo.PW, v)));
-      fadeOutside([lo, hi]);
+      const range = snap(event.selection);
+      const px = range.map((v) => Math.max(M.left, Math.min(M.left + geo.PW, X(v))));
+      fadeRange = toFilter(range) ?? [0, Infinity];
+      schedule();
+      // Live tooltip: the exact range and how many breaches it would keep.
+      const f = toFilter(range);
+      const n = f ? model.sizeRows.reduce((acc, d) => acc + (d.people >= f[0] && d.people < f[1] ? 1 : 0), 0) : model.sizeRows.length;
+      tip.show((div) => {
+        div.append("div").attr("class", "tt-title").text(rangeText(range));
+        tipRow(div)(fmtInt(n), n === 1 ? "breach" : "breaches");
+      }, event.sourceEvent);
       if (Math.abs(px[0] - event.selection[0]) > 0.5 || Math.abs(px[1] - event.selection[1]) > 0.5) gBrush.call(brush.move, px);
     })
     .on("end", (event) => {
       if (!event.sourceEvent || !model) return;
       brushing = false;
-      const [px, py] = d3.pointer(event.sourceEvent, svg.node());
+      fadeRange = null;
+      tip.hide();
+      const [px, py] = d3.pointer(event.sourceEvent, stage.node());
       const isClick = down && Math.hypot(px - down[0], py - down[1]) < 3;
       down = null;
       if (isClick) {
         const p = pick(px, py);
-        actions.selectBreach(p && p.d.id !== model.selectedBreach ? p.d.id : null, SOURCE);
+        if (p) {
+          // A breach: mark it (or unmark it); the size filter stays.
+          actions.selectBreach(p.d.id !== model.selectedBreach ? p.d.id : null, SOURCE);
+          redrawBrush();
+        } else {
+          // Anywhere else: clear the size filter and the mark.
+          if (model.size) actions.setSize(null, SOURCE);
+          if (model.selectedBreach != null) actions.selectBreach(null, SOURCE);
+          if (!model.size && model.selectedBreach == null) redrawBrush();
+        }
         return;
       }
       actions.setSize(event.selection ? toFilter(snap(event.selection)) : null, SOURCE);
@@ -191,15 +233,39 @@ export function create(el, { data, actions, hover }) {
     gBrush.call(brush.move, px && px[1] - px[0] > 0.5 ? px : null);
   }
 
+  // ----- Scroll bar (only while zoomed): its thumb is the visible window -----
+  const sbBrush = d3.brushX()
+    .on("brush", (event) => {
+      if (!event.sourceEvent || !event.selection || !geo) return;
+      setWindow(...event.selection);                 // drag = pan, drag an end = zoom
+    })
+    .on("end", (event) => {
+      if (!event.sourceEvent || !geo || event.selection) return;
+      // Clicked the track: center the window there, same zoom.
+      const [px] = d3.pointer(event.sourceEvent, stage.node());
+      const w = geo.PW / transform.k;
+      const s0 = Math.max(M.left, Math.min(M.left + geo.PW - w, px - w / 2));
+      setWindow(s0, s0 + w);
+    });
+  // Show the base-scale window [s0, s1] across the whole plot.
+  function setWindow(s0, s1) {
+    const k = Math.min(MAX_ZOOM, Math.max(1, geo.PW / Math.max(1, s1 - s0)));
+    stage.call(zoom.transform, d3.zoomIdentity.translate(M.left - k * s0, 0).scale(k));
+  }
+
   // ----- Picking and hover -----
   function pick(x, y) {
-    if (!quad) return null;
+    if (quadDirty) {
+      quad = d3.quadtree().x((p) => p.x).y((p) => p.y)
+        .addAll(pts.filter((p) => p.x >= M.left - 3 && p.x <= M.left + (geo?.PW ?? 0) + 3));
+      quadDirty = false;
+    }
     return quad.find(x, y, PICK_RADIUS) ?? null;
   }
   gBrush.on("pointermove.hover", (event) => {
     lastPointer = event;
     if (brushing || !model) return;
-    const [x, y] = d3.pointer(event, svg.node());
+    const [x, y] = d3.pointer(event, stage.node());
     const p = pick(x, y);
     gBrush.select(".overlay").style("cursor", p ? "pointer" : null);
     if (!p) return cancelHover();
@@ -220,7 +286,7 @@ export function create(el, { data, actions, hover }) {
       hoverId = null;
       drawMarks();
     }
-    tip.hide();
+    if (!brushing) tip.hide();
     hover.clear(SOURCE);
   }
 
@@ -238,151 +304,262 @@ export function create(el, { data, actions, hover }) {
     row(d.state ?? "–", `${d.entityType} · ${fmtDate(d.date)}`);
     row(d.vendor ? "Vendor" : "No vendor", d.breachTypes.join(", "));
     row("Where", d.locations.join(", "));
-    if (d.id === model.selectedBreach) div.append("div").attr("class", "tt-section").text("Selected · click again to unmark");
+    if (d.id === model.selectedBreach) div.append("div").attr("class", "tt-section").text("Marked · click again to unmark");
+  }
+  function buildBlockTip(div, b) {
+    const rows = b.lanes.flatMap((l) => model.byLane.get(l.key) ?? []);
+    const row = tipRow(div);
+    div.append("div").attr("class", "tt-title").text(b.type);
+    row(fmtInt(rows.length), "breaches");
+    if (rows.length) {
+      row(d3.format(",.0f")(d3.median(rows, (d) => d.people)), "median people affected");
+      row(fmtPct(d3.mean(rows, (d) => (d.vendor ? 1 : 0))), "vendor involved");
+    }
   }
 
-  // ----- Distribution: layout -----
-  function layoutLanes() {
-    let y = 4;
-    return LANES.map((l) => {
-      if (l.first && y > 4) y += TYPE_GAP;
-      const lane = { ...l, y };
-      y += LANE_H;
-      return lane;
-    });
-  }
-
-  function drawDist() {
-    if (!model) return;
+  // ----- Layout (on update / resize) -----
+  function layout() {
     const width = Math.max(320, body.clientWidth);
     const PW = width - M.left - M.right;
-    const lanes = layoutLanes();
-    const plotBottom = lanes.at(-1).y + LANE_H;
-    const height = plotBottom + 34;
-    xBase.range([M.left, M.left + PW]);
-    geo = { width, PW, lanes, plotBottom };
-    svg.attr("width", width).attr("height", height);
-    clipRect.attr("x", M.left - 1).attr("y", 0).attr("width", PW + 2).attr("height", plotBottom + 2);
-    zoom.extent([[M.left, 0], [M.left + PW, plotBottom]]).translateExtent([[M.left, 0], [M.left + PW, plotBottom]]);
-
-    const g = gLanes.selectAll("g.sz-lane").data(lanes, (l) => l.key).join((e) => {
-      const s = e.append("g").attr("class", "sz-lane");
-      s.append("rect").attr("class", "sz-lane-bg");
-      s.append("text").attr("class", "sz-type");
-      s.append("text").attr("class", "sz-sub");
-      return s;
+    let y = 2;
+    const blocks = BLOCKS.map((b) => {
+      const top = y;
+      const lanes = b.lanes.map((l, i) => ({ ...l, y: top + BLOCK_PAD + i * LANE_H }));
+      const bottom = top + BLOCK_PAD * 2 + lanes.length * LANE_H;
+      y = bottom + BLOCK_GAP;
+      return { ...b, top, bottom, lanes };
     });
-    g.select(".sz-lane-bg").attr("x", M.left).attr("y", (l) => l.y + 1).attr("width", PW).attr("height", LANE_H - 2).attr("rx", 3);
-    g.select(".sz-type").attr("x", 0)
-      .attr("y", (l) => l.y + (l.type === "Business Associate" ? LANE_H / 2 : LANE_H)).attr("dy", "0.35em")
-      .text((l) => (l.first ? SHORT[l.type] : ""));
-    g.select(".sz-sub").attr("x", M.left - 6).attr("y", (l) => l.y + LANE_H / 2).attr("dy", "0.35em")
-      .text((l) => `${l.vendor ? "vendor" : "no vendor"} ${fmtInt(model.byLane.get(l.key)?.length ?? 0)}`);
-
-    brush.extent([[M.left, 0], [M.left + PW, plotBottom]]);
-    gBrush.call(brush);
-    drawDots();
+    const plotBottom = blocks.at(-1).bottom;
+    return { width, PW, blocks, lanes: blocks.flatMap((b) => b.lanes), plotBottom, height: plotBottom + 50 };
   }
 
-  function drawDots() {
-    if (!geo) return;
-    const { lanes, PW, plotBottom } = geo;
-    points = [];
-    for (const lane of lanes) {
+  // Dot positions that don't depend on zoom: y (jitter, or beeswarm at the base scale).
+  function placeDots() {
+    pts = [];
+    for (const lane of geo.lanes) {
       const rows = model.byLane.get(lane.key) ?? [];
       const n = rows.length;
-      const r = n > 2000 ? 1.8 : n > SPARSE ? 2.2 : 3;
+      const r0 = n > 2000 ? 1.8 : n > SPARSE ? 2.2 : 3;
       const base = n > SPARSE ? Math.min(0.85, Math.max(0.16, 9 / Math.sqrt(n))) : 0.9;
+      const color = lane.vendor ? COLORS.vendor : COLORS.direct;
+      const bx = (d) => xBase(Math.log10(Math.max(d.people, SIZE_MIN)));
       if (n <= SPARSE) {
-        // Beeswarm: settle dots so none overlap, kept inside the lane.
-        const nodes = rows.map((d) => ({ d, x: X(d.people), y: lane.y + LANE_H / 2 }));
+        const nodes = rows.map((d) => ({ d, x: bx(d), y: lane.y + LANE_H / 2 }));
         const sim = d3.forceSimulation(nodes)
-          .force("x", d3.forceX((nd) => X(nd.d.people)).strength(1))
+          .force("x", d3.forceX((nd) => bx(nd.d)).strength(1))
           .force("y", d3.forceY(lane.y + LANE_H / 2).strength(0.1))
-          .force("c", d3.forceCollide(r + 0.5)).stop();
+          .force("c", d3.forceCollide(r0 + 0.5)).stop();
         for (let i = 0; i < 120; i++) sim.tick();
         for (const nd of nodes) {
-          points.push({ d: nd.d, lane, r, base, x: X(nd.d.people), y: Math.max(lane.y + r + 2, Math.min(lane.y + LANE_H - r - 2, nd.y)) });
+          pts.push({ d: nd.d, lane, r0, base, color, lv: Math.log10(Math.max(nd.d.people, SIZE_MIN)),
+            y: Math.max(lane.y + r0 + 2, Math.min(lane.y + LANE_H - r0 - 2, nd.y)) });
         }
       } else {
         for (const d of rows) {
-          points.push({ d, lane, r, base, x: X(d.people), y: lane.y + 3 + r + rand(d.id, 1) * (LANE_H - 6 - 2 * r) });
+          pts.push({ d, lane, r0, base, color, lv: Math.log10(Math.max(d.people, SIZE_MIN)),
+            y: lane.y + 3 + r0 + rand(d.id, 1) * (LANE_H - 6 - 2 * r0) });
         }
       }
     }
-    const inView = points.filter((p) => p.x >= M.left - 3 && p.x <= M.left + PW + 3);
-    quad = d3.quadtree().x((p) => p.x).y((p) => p.y).addAll(inView);
+  }
 
-    gDots.selectAll("circle").data(points, (p) => p.d.id).join("circle")
-      .attr("cx", (p) => p.x).attr("cy", (p) => p.y).attr("r", (p) => p.r)
-      .attr("fill", (p) => (p.d.placeholder ? "none" : p.lane.vendor ? COLORS.vendor : COLORS.direct))
-      .attr("stroke", (p) => (p.d.placeholder ? (p.lane.vendor ? COLORS.vendor : COLORS.direct) : "none"))
-      .attr("stroke-width", 1.2);
-    fadeOutside(model.size);
+  // ----- Full draw (update / resize): boxes, labels, canvas size, dots, the rest -----
+  function drawAll() {
+    if (!model) return;
+    geo = layout();
+    const { width, PW, blocks, plotBottom, height } = geo;
+    xBase.range([M.left, M.left + PW]);
+    stage.style("height", `${height}px`);
+    back.attr("width", width).attr("height", height);
+    front.attr("width", width).attr("height", height);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.attr("width", Math.round(width * dpr)).attr("height", Math.round(plotBottom * dpr))
+      .style("width", `${width}px`).style("height", `${plotBottom}px`);
+    clipRect.attr("x", M.left - 1).attr("y", 0).attr("width", PW + 2).attr("height", plotBottom + 2);
+    zoom.extent([[M.left, 0], [M.left + PW, plotBottom]]).translateExtent([[M.left, 0], [M.left + PW, plotBottom]]);
+    // Keep the zoom inside the (possibly resized) extent.
+    if (transform.k > 1) stage.call(zoom.transform, transform);
 
-    // Medians
-    const meds = lanes.map((lane) => {
-      const rows = model.byLane.get(lane.key) ?? [];
-      // A median of 1–2 dots would just sit on top of them, so it starts at 3.
-      return { lane, v: rows.length >= 3 ? d3.median(rows, (d) => d.people) : null };
-    }).filter((m) => m.v !== null);
-    gMed.selectAll("g.sz-med").data(meds, (m) => m.lane.key).join((e) => {
-      const s = e.append("g").attr("class", "sz-med");
-      s.append("line").attr("class", "casing");
-      s.append("line").attr("class", "tick");
+    // Boxes per entity type (shaded like the timeline's charts), lane backgrounds, labels.
+    const picked = new Set(model.entityTypes);
+    const g = gCards.selectAll("g.sz-block").data(blocks, (b) => b.type).join((e) => {
+      const s = e.append("g").attr("class", "sz-block");
+      s.append("rect").attr("class", "sz-card");
+      s.append("g").attr("class", "sz-lanes");
+      s.append("text").attr("class", "sz-type");
+      s.append("rect").attr("class", "sz-label-hit")
+        .on("pointerenter", (event, b) => blockEnter(b, event))
+        .on("pointermove", (event) => { lastPointer = event; tip.move(event); })
+        .on("pointerleave", blockLeave)
+        .on("click", (event, b) => actions.clickValue("entityTypes", b.type, isAdditive(event), SOURCE));
       return s;
-    }).selectAll("line").attr("x1", function () { return X(d3.select(this.parentNode).datum().v); })
-      .attr("x2", function () { return X(d3.select(this.parentNode).datum().v); })
+    });
+    g.classed("is-picked", (b) => picked.has(b.type)).classed("is-hover", (b) => b.type === hoverBlock);
+    g.select(".sz-card").attr("x", 0).attr("y", (b) => b.top).attr("width", M.left + PW + 6)
+      .attr("height", (b) => b.bottom - b.top).attr("rx", 6);
+    g.select(".sz-type").attr("x", 10)
+      .attr("y", (b) => (b.top + b.bottom) / 2).attr("dy", "0.35em").text((b) => SHORT[b.type]);
+    g.select(".sz-label-hit").attr("x", 0).attr("y", (b) => b.top).attr("width", M.left - 2).attr("height", (b) => b.bottom - b.top);
+    g.select(".sz-lanes").selectAll("g.sz-lane").data((b) => b.lanes, (l) => l.key).join((e) => {
+      const s = e.append("g").attr("class", "sz-lane");
+      s.append("rect").attr("class", "sz-lane-bg");
+      s.append("text").attr("class", "sz-sub");
+      return s;
+    }).call((s) => s.select(".sz-lane-bg").attr("x", M.left).attr("y", (l) => l.y + 1).attr("width", PW).attr("height", LANE_H - 2).attr("rx", 3))
+      .call((s) => s.select(".sz-sub").attr("x", M.left - 6).attr("y", (l) => l.y + LANE_H / 2).attr("dy", "0.35em")
+        .text((l) => `${l.vendor ? "vendor" : "no vendor"} ${fmtInt(model.byLane.get(l.key)?.length ?? 0)}`));
+
+    // Frame around a selected type's lanes (over the dots), like the storage heatmap.
+    gFrames.selectAll("g.sz-frame").data(blocks.filter((b) => picked.has(b.type)), (b) => b.type).join((e) => {
+      const s = e.append("g").attr("class", "sz-frame");
+      s.append("rect").attr("class", "casing");
+      s.append("rect").attr("class", "line");
+      return s;
+    }).selectAll("rect")
+      .attr("x", M.left - 2).attr("width", PW + 4).attr("rx", 4)
+      .attr("y", function () { return d3.select(this.parentNode).datum().lanes[0].y; })
+      .attr("height", function () { return d3.select(this.parentNode).datum().lanes.length * LANE_H; });
+
+    brush.extent([[M.left, 0], [M.left + PW, plotBottom]]);
+    gBrush.call(brush);
+    sbBrush.extent([[M.left, plotBottom + 34], [M.left + PW, plotBottom + 44]]);
+    gScroll.call(sbBrush);
+    placeDots();
+    drawFrame();
+  }
+
+  function blockEnter(b, event) {
+    lastPointer = event;
+    hoverBlock = b.type;
+    gCards.selectAll("g.sz-block").classed("is-hover", (x) => x.type === hoverBlock);
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => tip.show((div) => buildBlockTip(div, b), lastPointer), HOVER_DELAY);
+  }
+  function blockLeave() {
+    hoverBlock = null;
+    gCards.selectAll("g.sz-block").classed("is-hover", false);
+    clearTimeout(hoverTimer);
+    tip.hide();
+  }
+
+  // ----- Per-frame draw (zoom, pan, brushing): dots, medians, marks, axis, scroll bar -----
+  function drawFrame() {
+    if (!geo || !model) return;
+    const { width, PW, plotBottom } = geo;
+    const s = zx();
+    const k = transform.k;
+    const dpr = window.devicePixelRatio || 1;
+
+    // Dots get bolder and a little bigger as you zoom in (they spread apart).
+    const rScale = Math.min(1.7, 1 + 0.18 * Math.log2(k));
+    const alphaBoost = k ** 0.6;
+    const range = fadeRange ?? model.size;
+    const out = (d) => !!range && (d.people < range[0] || d.people >= range[1]);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, plotBottom);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(M.left, 0, PW, plotBottom);
+    ctx.clip();
+    ctx.lineWidth = 1.2;
+    for (const p of pts) {
+      p.x = s(p.lv);
+      if (p.x < M.left - 6 || p.x > M.left + PW + 6) continue;
+      const r = p.r0 * rScale;
+      ctx.globalAlpha = Math.min(0.95, p.base * alphaBoost) * (out(p.d) ? 0.25 : 1);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
+      if (p.d.placeholder) { ctx.strokeStyle = p.color; ctx.stroke(); } else { ctx.fillStyle = p.color; ctx.fill(); }
+    }
+    ctx.restore();
+    quadDirty = true;
+
+    // Medians (lanes with 3+ breaches)
+    const meds = geo.lanes.map((lane) => {
+      const rows = model.byLane.get(lane.key) ?? [];
+      return { lane, v: rows.length >= 3 ? d3.median(rows, (d) => d.people) : null };
+    }).filter((m) => m.v !== null && X(m.v) >= M.left && X(m.v) <= M.left + PW);   // only medians in view
+    gMed.selectAll("g.sz-med").data(meds, (m) => m.lane.key).join((e) => {
+      const g = e.append("g").attr("class", "sz-med");
+      g.append("line").attr("class", "casing");
+      g.append("line").attr("class", "tick");
+      return g;
+    }).attr("transform", (m) => `translate(${X(m.v)},0)`)
+      .selectAll("line").attr("x1", 0).attr("x2", 0)
       .attr("y1", function () { return d3.select(this.parentNode).datum().lane.y + 2; })
       .attr("y2", function () { return d3.select(this.parentNode).datum().lane.y + LANE_H - 2; });
 
-    // Axis: gridlines + labels for the visible range (powers of 10, or 1-2-5 when zoomed in)
-    const [a, b] = [invX(M.left), invX(M.left + PW)];
-    const decades = Math.log10(b) - Math.log10(a);
-    let ticks = [];
-    if (decades > 1.2) {
-      const mults = decades > 2.5 ? [1] : [1, 2, 5];
-      for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) {
-        for (const m of mults) { const v = m * 10 ** e; if (v >= a && v <= b) ticks.push(v); }
-      }
-    } else {
-      ticks = d3.scaleLinear().domain([a, b]).ticks(5);   // zoomed in far: plain round numbers
-    }
-    gGrid.selectAll("line").data(ticks).join("line")
-      .attr("x1", X).attr("x2", X).attr("y1", 2).attr("y2", plotBottom);
-    gAxis.attr("transform", `translate(0,${plotBottom})`);
-    gAxis.selectAll("text.t").data(ticks).join("text").attr("class", "t")
-      .attr("x", X).attr("y", 13).attr("text-anchor", "middle").text((v) => d3.format("~s")(v));
-    gAxis.selectAll("text.title").data([null]).join("text").attr("class", "title")
-      .attr("x", M.left + PW).attr("y", 27).attr("text-anchor", "end")
-      .text(transform.k > 1.001 ? `people affected (log scale) · zoomed ×${d3.format(".2~r")(transform.k)}` : "people affected (log scale)");
-
-    redrawBrush();
+    drawAxis();
+    drawScrollbar();
+    if (!brushing) redrawBrush();        // never reset the brush while it's being dragged
     drawMarks();
+    resetBtn.attr("disabled", k > 1.001 ? null : true);
   }
 
-  // Fade dots outside a size range (the brush while dragging, or the size filter).
-  function fadeOutside(range) {
-    const out = (d) => !!range && (d.people < Math.max(range[0], 0) || d.people >= range[1]);
-    gDots.selectAll("circle").attr("opacity", (p) => p.base * (out(p.d) ? 0.25 : 1));
+  // Axis: a short tick at every round value; labels fade in as there's room, most
+  // important first (1, 10, 100… then 5s, then 2s…), so they never jump between sets.
+  function drawAxis() {
+    const { PW, plotBottom } = geo;
+    const [a, b] = [invX(M.left), invX(M.left + PW)];
+    let cands = d3.scaleLog().domain([a, b]).ticks(40).filter((v) => v >= a && v <= b);
+    if (cands.length > 60) cands = cands.filter((v) => [1, 2, 5].includes(+String(v / 10 ** Math.floor(Math.log10(v))).slice(0, 3)));
+    const lead = (v) => Math.round(v / 10 ** Math.floor(Math.log10(v)) * 1000) / 1000;
+    const rank = (v) => ({ 1: 0, 5: 1, 2: 2 }[lead(v)] ?? 3);
+    const order = [...cands].sort((p, q) => rank(p) - rank(q) || p - q);
+    const placed = [];
+    for (const v of order) {
+      const x = X(v);
+      if (placed.every((u) => Math.abs(X(u) - x) >= 40)) placed.push(v);
+    }
+    const labeled = new Set(placed);
+    gAxis.attr("transform", `translate(0,${plotBottom})`);
+    const t = gAxis.selectAll("g.tk").data(cands, (v) => v).join((e) => {
+      const g = e.append("g").attr("class", "tk");
+      g.append("line").attr("class", "mark");
+      g.append("text").attr("class", "t").attr("y", 16).attr("text-anchor", "middle");
+      return g;
+    }).attr("transform", (v) => `translate(${X(v)},0)`).classed("is-labeled", (v) => labeled.has(v));
+    t.select(".mark").attr("y1", 2).attr("y2", (v) => (labeled.has(v) ? 7 : 4));
+    t.select(".t").text((v) => d3.format("~s")(v));
+    gAxis.selectAll("line.base").data([null]).join("line").attr("class", "base").attr("x1", M.left).attr("x2", M.left + PW).attr("y1", 1.5).attr("y2", 1.5);
+    gAxis.selectAll("text.title").data([null]).join("text").attr("class", "title")
+      .attr("x", M.left + PW).attr("y", 29).attr("text-anchor", "end")
+      .text(transform.k > 1.001 ? `people affected (log scale) · zoomed ×${d3.format(".2~r")(transform.k)}` : "people affected (log scale)");
+    // Gridlines in the lanes for the labeled values.
+    gGrid.selectAll("line").data(placed, (v) => v).join("line")
+      .attr("x1", X).attr("x2", X).attr("y1", 2).attr("y2", plotBottom);
   }
 
-  // Rings for the selected breach, the hovered one, and any hovered in the detail table.
+  function drawScrollbar() {
+    const zoomed = transform.k > 1.001;
+    gScroll.style("display", zoomed ? null : "none");
+    if (!zoomed) return;
+    const { PW, plotBottom } = geo;
+    gScroll.selectAll("rect.track").data([null]).join("rect").attr("class", "track").lower()
+      .attr("x", M.left).attr("y", plotBottom + 36).attr("width", PW).attr("height", 6).attr("rx", 3);
+    // Thumb = the visible window on the base (unzoomed) scale.
+    const w0 = transform.invertX(M.left);
+    const w1 = transform.invertX(M.left + PW);
+    gScroll.call(sbBrush.move, [w0, w1]);
+  }
+
+  // Rings for the marked breach, the hovered one, and any hovered in the detail table.
   function drawMarks() {
-    const byId = new Map(points.map((p) => [p.d.id, p]));
+    if (!geo) return;
+    const byId = new Map(pts.map((p) => [p.d.id, p]));
+    const rScale = Math.min(1.7, 1 + 0.18 * Math.log2(transform.k));
     const marks = [];
     if (model?.selectedBreach != null && byId.has(model.selectedBreach)) marks.push({ key: "sel", p: byId.get(model.selectedBreach), cls: "is-selected" });
     if (hoverId != null && byId.has(hoverId) && hoverId !== model?.selectedBreach) marks.push({ key: "hov", p: byId.get(hoverId), cls: "is-hover" });
     for (const id of tableHover ?? []) if (byId.has(id)) marks.push({ key: `t${id}`, p: byId.get(id), cls: "is-hover" });
     gMarks.selectAll("g.sz-mark").data(marks, (m) => m.key).join((e) => {
-      const s = e.append("g").attr("class", "sz-mark");
-      s.append("circle").attr("class", "casing");
-      s.append("circle").attr("class", "ring");
-      return s;
+      const g = e.append("g").attr("class", "sz-mark");
+      g.append("circle").attr("class", "casing");
+      g.append("circle").attr("class", "ring");
+      return g;
     }).attr("class", (m) => `sz-mark ${m.cls}`)
-      .call((s) => s.selectAll("circle").attr("cx", function () { return d3.select(this.parentNode).datum().p.x; })
-        .attr("cy", function () { return d3.select(this.parentNode).datum().p.y; })
-        .attr("r", function () { return d3.select(this.parentNode).datum().p.r + 3; }));
+      .attr("transform", (m) => `translate(${m.p.x},${m.p.y})`)
+      .selectAll("circle").attr("r", function () { return d3.select(this.parentNode).datum().p.r0 * rScale + 3; });
   }
 
   // ----- Concentration -----
@@ -395,9 +572,9 @@ export function create(el, { data, actions, hover }) {
   function drawConc() {
     if (!model) return;
     const width = Math.max(320, body.clientWidth);
-    const CM = { left: 44, right: 16, top: 10, bottom: 34 };
+    const CM = { left: 58, right: 16, top: 10, bottom: 40 };
     const W = width - CM.left - CM.right;
-    const H = 210;
+    const H = 200;
     cSvg.attr("width", width).attr("height", H + CM.top + CM.bottom);
     const sel = model.lorenzSel;
     const us = model.lorenzUS;
@@ -412,8 +589,12 @@ export function create(el, { data, actions, hover }) {
     g.selectAll("text.tx").data(xt).join("text").attr("class", "tx").attr("x", x).attr("y", CM.top + H + 14).attr("text-anchor", "middle")
       .text((v) => d3.format(v < 0.01 ? ".1%" : ".0%")(v));
     g.selectAll("text.ty").data([0, 0.25, 0.5, 0.75, 1]).join("text").attr("class", "ty").attr("x", CM.left - 6).attr("y", y).attr("dy", "0.32em").attr("text-anchor", "end").text(d3.format(".0%"));
-    g.selectAll("text.xtitle").data([null]).join("text").attr("class", "xtitle").attr("x", CM.left + W).attr("y", CM.top + H + 28).attr("text-anchor", "end")
-      .text("largest breaches, as a share of all breaches (log scale)");
+    // Axis labels
+    g.selectAll("text.xtitle").data([null]).join("text").attr("class", "xtitle").attr("x", CM.left + W / 2).attr("y", CM.top + H + 32).attr("text-anchor", "middle")
+      .text("Largest breaches, as a share of all breaches (log scale)");
+    g.selectAll("text.ytitle").data([null]).join("text").attr("class", "ytitle")
+      .attr("transform", `translate(14,${CM.top + H / 2}) rotate(-90)`).attr("text-anchor", "middle")
+      .text("Share of all victims");
 
     const line = d3.line().x((p) => x(p.f)).y((p) => y(p.c)).curve(d3.curveStepAfter);
     const series = model.regionOn
@@ -436,7 +617,7 @@ export function create(el, { data, actions, hover }) {
     cg.select(".cv").attr("x", 6).attr("y", 14).text((c) => fmtPct(at(c.k).c));
     cg.select(".cl2").attr("x", 6).attr("y", 26).text((c) => `${c.label} (${fmtInt(c.k)})`);
 
-    // Crosshair + tooltip
+    // Crosshair + tooltip: "Largest 81 breaches (top 1%) affected 64% of victims"
     const hair = g.selectAll("line.hair").data([null]).join("line").attr("class", "hair").attr("y1", CM.top).attr("y2", CM.top + H).style("display", "none");
     g.selectAll("rect.hit").data([null]).join("rect").attr("class", "hit").attr("x", CM.left).attr("y", CM.top).attr("width", W).attr("height", H)
       .on("pointermove", (event) => {
@@ -446,31 +627,38 @@ export function create(el, { data, actions, hover }) {
         const p = sel.pts[k - 1];
         hair.style("display", null).attr("x1", x(p.f)).attr("x2", x(p.f));
         tip.show((div) => {
-          const row = tipRow(div);
-          div.append("div").attr("class", "tt-title").text(`Largest ${fmtInt(k)} ${k === 1 ? "breach" : "breaches"} (${d3.format(p.f < 0.01 ? ".2~%" : ".1~%")(p.f)})`);
-          row(fmtPct(p.c), `of people affected${model.regionOn ? `, ${model.selLabel}` : ""}`);
+          div.append("div").attr("class", "tt-title")
+            .text(`Largest ${fmtInt(k)} ${k === 1 ? "breach" : "breaches"} (top ${d3.format(p.f < 0.01 ? ".2~%" : ".1~%")(p.f)})`);
+          const line1 = div.append("div").attr("class", "tt-row");
+          line1.append("span").attr("class", "tt-label").text("affected");
+          line1.append("span").attr("class", "tt-value").text(fmtPct(p.c));
+          line1.append("span").attr("class", "tt-label").text(`of victims${model.regionOn ? ` in ${model.selLabel}` : ""}`);
           if (model.regionOn && us.n) {
             const u = us.pts[Math.max(0, Math.min(us.n, Math.round(p.f * us.n)) - 1)];
-            row(fmtPct(u.c), "US, same share of breaches");
+            const line2 = div.append("div").attr("class", "tt-row");
+            line2.append("span").attr("class", "tt-label").text("US: the same share of breaches affected");
+            line2.append("span").attr("class", "tt-value").text(fmtPct(u.c));
           }
         }, event);
       })
       .on("pointerleave", () => { hair.style("display", "none"); tip.hide(); });
   }
 
-  const ro = new ResizeObserver(() => { drawDist(); drawConc(); });
+  const ro = new ResizeObserver(() => { drawAll(); drawConc(); });
   ro.observe(body);
 
   return {
     update({ state, select }) {
       cancelHover();
-      const rows = select(["size"]);
+      const rows = select(["size", "entityTypes"]);
       const regionOn = state.filters.region.states.length > 0;
-      const byLane = d3.group(rows, (d) => `${d.entityType}|${d.vendor}`);
+      const concRows = select(["size"]);
       model = {
-        rows, byLane, regionOn, size: state.filters.size, selectedBreach: state.selectedBreach,
+        rows, sizeRows: concRows, regionOn,
+        byLane: d3.group(rows, (d) => `${d.entityType}|${d.vendor}`),
+        size: state.filters.size, entityTypes: state.filters.entityTypes, selectedBreach: state.selectedBreach,
         selLabel: regionOn ? regionLabel(state.filters.region, data) : "All US",
-        lorenzSel: lorenz(rows),
+        lorenzSel: lorenz(concRows),
         lorenzUS: regionOn ? lorenz(select(["size", "region"])) : { n: 0, pts: [] },
       };
       const tab = state.display.sizeTab;
@@ -478,10 +666,9 @@ export function create(el, { data, actions, hover }) {
       dist.style("display", tab === "distribution" ? null : "none");
       conc.style("display", tab === "concentration" ? null : "none");
       zoomBtns.style("display", tab === "distribution" ? null : "none");
-      resetBtn.attr("disabled", transform.k > 1.001 ? null : true);
       empty.style("display", rows.length ? "none" : null);
 
-      cTitle.text("Share of everyone affected that the largest breaches account for");
+      cTitle.text("Share of all victims affected by the largest breaches");
       cLegend.selectAll("*").remove();
       for (const [cls, text] of model.regionOn ? [["sel", model.selLabel], ["us", "US"]] : [["sel", "All US"]]) {
         const s = cLegend.append("span").attr("class", "sz-lg");
@@ -491,10 +678,10 @@ export function create(el, { data, actions, hover }) {
       const s = model.lorenzSel;
       const top1 = s.n >= 100 ? s.pts[Math.round(s.n * 0.01) - 1] : null;
       cFoot.text(top1
-        ? `Reading it: the largest 1% of breaches (${fmtInt(Math.round(s.n * 0.01))}) account for ${fmtPct(top1.c)} of everyone affected.`
-        : s.n ? `Reading it: the largest breach accounts for ${fmtPct(s.pts[0].c)} of everyone affected.` : "");
+        ? `Reading it: the largest 1% of breaches (${fmtInt(Math.round(s.n * 0.01))}) affected ${fmtPct(top1.c)} of all victims.`
+        : s.n ? `Reading it: the largest breach affected ${fmtPct(s.pts[0].c)} of all victims.` : "");
 
-      drawDist();
+      drawAll();
       drawConc();
     },
     highlight(h) {
