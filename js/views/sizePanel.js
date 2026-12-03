@@ -12,8 +12,8 @@
 //     − / + / Reset). While zoomed, a scroll bar under the axis pans (drag), zooms (drag
 //     its ends) or jumps (click the track). Dots get bolder and a bit larger as you zoom in.
 //   - Hover picks the nearest breach within a few px.
-//   - Click breaches to mark them (several allowed; state.selectedBreaches; their cards will
-//     live in G); click one again to unmark it. "Deselect all" (left of the zoom buttons)
+//   - Click breaches to mark them (several allowed; state.selectedBreaches; G highlights
+//     their rows and scrolls to the newest); click one again to unmark it. "Deselect all" (left of the zoom buttons)
 //     appears while any are marked. Clicking anywhere else in the lanes clears the size filter.
 //   - Drag across the lanes to set the size filter; it snaps outward to round numbers
 //     (500, 1k, 2k, 5k…), and a tooltip shows the range and how many breaches it holds.
