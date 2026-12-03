@@ -3,7 +3,7 @@
 // Shows:  one row per breach that passes every filter: organization ("open" badge while
 //         HHS is still investigating), state, entity type, date reported, people affected
 //         ("potential placeholder" badge for 500/501), breach type, location, vendor.
-//         Sorted by people affected (largest first) until a header is clicked.
+//         Sorted by organization name (A–Z) until a header is clicked.
 //         The caret at the left of a row opens it in place: status, full breach type and
 //         location lists, and OCR's summary ("No OCR summary yet" while under investigation).
 //         Rows are added 100 at a time as you scroll, so long lists stay quick.
@@ -100,7 +100,7 @@ export function create(el, { data, actions, hover }) {
   let allCount = 0;            // filters only
   let shown = CHUNK;
   let listKey = "";
-  let sort = { key: "people", dir: "desc" };
+  let sort = { key: "name", dir: "asc" };
   let marked = new Set();
   let query = "";
   let lastState = null;
@@ -116,7 +116,7 @@ export function create(el, { data, actions, hover }) {
   function buildRows(filtered) {
     const q = query.trim().toLowerCase();
     const list = q ? filtered.filter((d) => d.name.toLowerCase().includes(q)) : filtered.slice();
-    const col = COLS.find((c) => c.key === sort.key) ?? COLS[4];
+    const col = COLS.find((c) => c.key === sort.key) ?? COLS[0];
     const sign = sort.dir === "asc" ? 1 : -1;
     list.sort((a, b) => {
       const va = col.value(a);
@@ -313,7 +313,7 @@ export function create(el, { data, actions, hover }) {
     update({ state, filtered }) {
       const before = marked;
       lastState = { state, filtered };
-      sort = state.display.tableSort ?? { key: "people", dir: "desc" };
+      sort = state.display.tableSort ?? { key: "name", dir: "asc" };
       marked = new Set(state.selectedBreaches);
       refresh(filtered);
       // A breach just marked somewhere else (a dot in E): scroll the table to its row.

@@ -3,8 +3,8 @@
 // Shows:  two aligned 100% bars: share of breaches and share of people affected, each split
 //         into vendor-involved (orange) and no vendor (blue), with % and count in each
 //         segment. When a region is picked, a dark tick on each bar marks the US share.
-//         When one breach is 10%+ of the people affected (and there are 2+ breaches), the
-//         people bar marks its slice with a dashed divider and a bracket naming it.
+//         With 2+ breaches, the people bar marks the largest breach's slice with a dashed
+//         divider and a bracket naming it; clicking the name marks that breach (as in E/G).
 // Reads:  select(["vendor"]) (ignores its own vendor filter, so both segments stay);
 //         US = select(["vendor", "region"]).
 // Writes: filters.vendor: click a segment (either bar) to keep only that group; click it
@@ -21,7 +21,6 @@ const d3 = window.d3;
 const HOVER_DELAY = 250;     // ms, same as the other views
 const BAR_H = 36;
 const GAP = 2;               // white gap between the two segments
-const MARK_MIN = 0.10;       // mark the largest breach when it's at least this share of people
 const GROUPS = [
   { key: "vendor", label: "Vendor involved", color: COLORS.vendor, test: (d) => d.vendor },
   { key: "direct", label: "No vendor", color: COLORS.direct, test: (d) => !d.vendor },
@@ -182,7 +181,9 @@ export function create(el, { data, actions }) {
       const mk = bar.key === "p" ? m.largest : null;
       const mkSeg = mk ? segs.find((s) => s.key === mk.group) : null;
       const inner = mk ? (mk.group === "vendor" ? W * mk.share : W - W * mk.share) : null;
-      const showDivider = mkSeg && Math.abs(inner - (mk.group === "vendor" ? mkSeg.x1 : mkSeg.x0)) >= 3;
+      // No divider for a sliver (under 2px) or when the slice fills its whole segment.
+      const showDivider = mkSeg && W * mk.share >= 2
+        && Math.abs(inner - (mk.group === "vendor" ? mkSeg.x1 : mkSeg.x0)) >= 3;
       // Labels keep clear of the US tick. (The divider instead breaks around a label.)
       const lines = bar.us != null ? [W * bar.us] : [];
 
@@ -239,7 +240,10 @@ export function create(el, { data, actions }) {
             mg.append("line").attr("class", "vb-divider").attr("x1", inner).attr("x2", inner).attr("y1", a).attr("y2", b);
           }
         }
-        const [bx0, bx1] = mk.group === "vendor" ? [1, inner - 1] : [inner + 1, W - 1];
+        // At least a few px wide, so a small breach's bracket is still visible.
+        const [bx0, bx1] = mk.group === "vendor"
+          ? [1, Math.max(5, inner - 1)]
+          : [Math.min(W - 5, inner + 1), W - 1];
         mg.append("path").attr("class", "vb-bracket")
           .attr("d", `M${bx0},${bar.y - 4} V${bar.y - 9} H${bx1} V${bar.y - 4}`);
         // The label marks / unmarks that breach (same as clicking its dot in E or its row in
@@ -299,7 +303,7 @@ export function create(el, { data, actions }) {
 
       const top = d3.greatest(rows, (d) => d.people);
       const share = top && totP ? top.people / totP : 0;
-      const largest = top && rows.length >= 2 && share >= MARK_MIN
+      const largest = top && rows.length >= 2
         ? { id: top.id, group: top.vendor ? "vendor" : "direct", share, name: shortName(top.name), state: top.state }
         : null;
 
