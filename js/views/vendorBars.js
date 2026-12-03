@@ -60,7 +60,7 @@ function split(rows) {
 
 export function create(el, { data, actions }) {
   const SOURCE = "vendorBars";
-  const body = setupPanel(el, "F. Vendor involvement");
+  const body = setupPanel(el, "Vendor involvement");
   const note = d3.select(el).select(".panel-header").classed("vb-header", true)
     .append("span").attr("class", "panel-note");
   const root = d3.select(body).classed("vb-body", true);

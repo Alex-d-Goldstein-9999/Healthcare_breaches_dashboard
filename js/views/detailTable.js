@@ -71,7 +71,7 @@ const CARET_W = 30;
 
 export function create(el, { data, actions, hover }) {
   const SOURCE = "detailTable";
-  const body = setupPanel(el, "G. Breaches");
+  const body = setupPanel(el, "Breaches");
   const header = d3.select(el).select(".panel-header").classed("dt-header", true);
   const count = header.append("span").attr("class", "panel-note");
   const tools = header.append("div").attr("class", "dt-tools");

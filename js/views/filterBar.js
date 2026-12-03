@@ -90,7 +90,7 @@ export function create(el, { data, actions }) {
   const SOURCE = "filterBar";
   const root = d3.select(el);
   const row = root.append("div").attr("class", "fb-row");
-  row.append("h2").attr("class", "fb-title").text("A. Filters");
+  row.append("h2").attr("class", "fb-title").text("Filters");
   const chipRow = root.append("div").attr("class", "chip-row fb-chips");
   const chipList = chipRow.append("span").attr("class", "chip-row");
 

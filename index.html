@@ -23,27 +23,27 @@
 <body>
   <header class="app-header">
     <h1>Healthcare Data Breach Explorer</h1>
-    <p class="subtitle">Breaches of 500+ patient records reported to HHS, October 2009 to present</p>
   </header>
 
   <!-- Loading / error message. main.js hides it once the data is in. -->
   <div id="status" class="status">Loading data…</div>
 
-  <!-- One section per view. Letters match Deliverable 2. -->
+  <!-- One section per view (A–G in the code comments and Deliverable 2). -->
   <main class="dashboard" hidden>
-    <section id="filter-bar"   class="panel area-filters"  aria-label="A. Filters"></section>
+    <section id="filter-bar"   class="panel area-filters"  aria-label="Filters"></section>
     <section id="summary-strip" class="area-summary"       aria-label="Summary"></section>
-    <section id="timeline"     class="panel area-timeline" aria-label="B. Breaches over time"></section>
-    <section id="tile-map"     class="panel area-map"      aria-label="C. State comparison"></section>
-    <section id="heatmap"      class="panel area-heatmap"  aria-label="D. Storage locations by year"></section>
-    <section id="size-panel"   class="panel area-size"     aria-label="E. Breach size"></section>
-    <section id="vendor-bars"  class="panel area-vendor"   aria-label="F. Vendor involvement"></section>
-    <section id="detail-table" class="panel area-table"    aria-label="G. Breaches"></section>
+    <section id="timeline"     class="panel area-timeline" aria-label="Breaches over time"></section>
+    <section id="tile-map"     class="panel area-map"      aria-label="States"></section>
+    <section id="heatmap"      class="panel area-heatmap"  aria-label="Storage locations"></section>
+    <section id="size-panel"   class="panel area-size"     aria-label="Breach size"></section>
+    <section id="vendor-bars"  class="panel area-vendor"   aria-label="Vendor involvement"></section>
+    <section id="detail-table" class="panel area-table"    aria-label="Breaches"></section>
   </main>
 
   <footer class="app-footer">
-    Data: HHS Office for Civil Rights Breach Portal (under investigation + archive);
-    U.S. Census Bureau state population estimates, Vintage 2025.
+    Data: <a href="https://ocrportal.hhs.gov/ocr/breach/breach_report.jsf" target="_blank" rel="noopener">HHS Office for Civil Rights Breach Portal</a>
+    (under investigation + archive);
+    <a href="https://www.census.gov/data/datasets/time-series/demo/popest/2020s-state-total.html" target="_blank" rel="noopener">U.S. Census Bureau state population estimates, Vintage 2025</a>.
   </footer>
 </body>
 </html>

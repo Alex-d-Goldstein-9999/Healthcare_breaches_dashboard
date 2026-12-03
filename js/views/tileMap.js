@@ -104,7 +104,7 @@ const MEASURES = {
 
 export function create(el, { data, actions, hover }) {
   const SOURCE = "tileMap";
-  const body = setupPanel(el, "C. States");
+  const body = setupPanel(el, "States");
   // Shown only while "+ Neighbors" is on.
   const nbrNote = d3.select(el).select(".panel-header").append("span").attr("class", "panel-note tm-nbr-note");
 

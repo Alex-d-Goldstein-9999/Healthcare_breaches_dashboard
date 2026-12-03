@@ -73,7 +73,7 @@ const BLOCKS = ENTITY_TYPES.map((type) => ({
 
 export function create(el, { data, actions, hover }) {
   const SOURCE = "sizePanel";
-  const body = setupPanel(el, "E. Breach size");
+  const body = setupPanel(el, "Breach size");
   const header = d3.select(el).select(".panel-header").classed("sz-header", true);
   const zoomBtns = header.append("div").attr("class", "sz-zoom");
   const clearMarks = zoomBtns.append("button").attr("type", "button").attr("class", "tm-btn sz-clear-marks")

@@ -126,7 +126,7 @@ function pooledShare(rows, type) {
 
 export function create(el, { data, actions, hover }) {
   const SOURCE = "timeline";
-  const body = setupPanel(el, "B. Breaches over time");
+  const body = setupPanel(el, "Breaches over time");
   const header = d3.select(el).select(".panel-header").classed("tl-header", true);
   const unitToggle = segmented(header.node(), [
     { value: "year", label: "Years" }, { value: "quarter", label: "Quarters" },

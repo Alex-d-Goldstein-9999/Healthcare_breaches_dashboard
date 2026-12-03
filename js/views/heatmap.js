@@ -72,7 +72,7 @@ function pooled(counts, y, loc, win) {
 
 export function create(el, { data, actions, hover }) {
   const SOURCE = "heatmap";
-  const body = setupPanel(el, "D. Storage locations");
+  const body = setupPanel(el, "Storage locations");
   const header = d3.select(el).select(".panel-header").classed("hm-header", true);
   const note = header.append("span").attr("class", "panel-note");
   // Same setting as the timeline's share chart (display.shareSmooth): flip either, both change.

@@ -29,7 +29,6 @@ body {
 
 .app-header { padding: 16px 20px 4px; }
 .app-header h1 { margin: 0; font-size: 22px; }
-.app-header .subtitle { margin: 2px 0 0; color: var(--muted); }
 
 .status { margin: 20px; padding: 14px 16px; background: #fff; border: 1px solid var(--rule); border-radius: var(--radius); }
 .status.error { border-color: #d9534f; background: #fdf2f2; }
@@ -483,6 +482,8 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 }
 
 .app-footer { padding: 0 20px 20px; color: var(--muted); font-size: 12px; }
+.app-footer a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.app-footer a:hover { color: #1f4e8c; }
 
 /* ---- G. Breaches (detail table) ---------------------------------------------- */
 .dt-header { align-items: center; }

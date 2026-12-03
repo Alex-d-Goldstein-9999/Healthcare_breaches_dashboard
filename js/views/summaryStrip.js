@@ -1,5 +1,5 @@
-// Summary strip: five key numbers for the current selection, each beside the US value.
-// "US" = the same filters with every state included: select(["region"]).
+// Summary strip: five key numbers for the current selection, each beside the total.
+// "total" = the same filters with every state included: select(["region"]).
 // Reads: filtered breaches and select(["region"]). Writes: nothing.
 
 import { fmtInt, fmtCompact, fmtPct } from "./_panel.js";
@@ -41,7 +41,7 @@ export function create(el) {
       });
       card.select(".label").text((d) => d.label);
       card.select(".value").text((d) => (sel.breaches || d.key === "breaches" ? d.fmt(sel[d.key]) : "–"));
-      card.select(".national").text((d) => `US ${d.fmt(us[d.key])}`);
+      card.select(".national").text((d) => `total ${d.fmt(us[d.key])}`);
     },
   };
 }
