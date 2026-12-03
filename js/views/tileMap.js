@@ -1,11 +1,13 @@
 // C. States: tile grid map + scrollable ranked list
 //
-// Shows:  toolbar: "+ Neighbors" and "Select regions" on the left, measure tabs on the right.
+// Shows:  toolbar: "+ Neighbors" and "Select regions" on the left; on the right two toggles,
+//         Breaches | People affected and Total | Per capita, pick one of four measures.
 //         One equal square per state at (tileRow, tileCol) from states.csv, shaded on a
-//         continuous log scale (each step darker ≈ twice the value; 0 gets its own grey) by
-//         display.mapMeasure:
-//           count             breaches
+//         continuous log scale (each step darker ≈ twice the value; 0 = white tile with a
+//         grey outline) by display.mapMeasure:
+//           count             total breaches
 //           perMillion        breaches per million residents (2025 population)
+//           people            total people affected
 //           peoplePerResident breached records (people affected) per resident
 //         Below it, all 52 states ranked by the same measure as thin bars, with a line
 //         for the US rate; selected states are highlighted and kept scrolled into view.
@@ -13,8 +15,9 @@
 //         neighbors included by "+ Neighbors": the same, dashed. While "+ Neighbors" is on,
 //         hovering a state instantly spotlights it and its real neighbors (from states.csv),
 //         and a note by the title says touching tiles aren't always neighbors.
-//         "Select regions" outlines the 4 Census regions; hovering fills one; clicking
-//         picks it and switches the mode off (Shift-click picks several, mode stays on).
+//         "Select regions" outlines the 4 Census regions; hovering spotlights one; clicking
+//         adds it, clicking a selected one removes it (several allowed). The mode stays on
+//         until the user clicks the button again (or presses Escape).
 // Reads:  select(["region"]) (the view ignores its own region filter, so every state
 //         stays colored), data.states, state.filters.region, state.display.mapMeasure.
 // Writes: filters.region: click a tile or bar = only that state, click again = clear,
@@ -73,6 +76,14 @@ const MEASURES = {
     usLabel: "Avg state",
     fmt: (v) => d3.format(",.0f")(v),
   },
+  people: {
+    label: "People affected",
+    title: "People affected",
+    value: (d) => d.people,
+    us: (t, k) => t.people / k,
+    usLabel: "Avg state",
+    fmt: (v) => fmtPeople(v),
+  },
   perMillion: {
     label: "Per million",
     title: "Breaches per million residents",
@@ -104,9 +115,20 @@ export function create(el, { data, actions, hover }) {
     .on("click", () => actions.setWithNeighbors(!model.withNeighbors, SOURCE));
   const regionBtn = toolbar.append("button").attr("type", "button").attr("class", "tm-btn").text("Select regions")
     .on("click", () => setRegionMode(!regionMode));
-  const measureToggle = segmented(toolbar.node(),
-    Object.entries(MEASURES).map(([value, m]) => ({ value, label: m.label })),
-    (v) => actions.setDisplay("mapMeasure", v, SOURCE), "Map measure");
+  // Two small toggles pick one of four measures (state.display.mapMeasure):
+  //   Breaches + Total = count           Breaches + Per capita = perMillion
+  //   People affected + Total = people   People affected + Per capita = peoplePerResident
+  const MEASURE_OF = { breaches: { total: "count", capita: "perMillion" }, people: { total: "people", capita: "peoplePerResident" } };
+  const whatOf = (m) => (m === "count" || m === "perMillion" ? "breaches" : "people");
+  const howOf = (m) => (m === "count" || m === "people" ? "total" : "capita");
+  const measureBox = toolbar.append("div").attr("class", "tm-measure");
+  measureBox.append("span").attr("class", "tm-measure-label").text("Show");
+  const whatToggle = segmented(measureBox.node(), [
+    { value: "breaches", label: "Breaches" }, { value: "people", label: "People affected" },
+  ], (v) => actions.setDisplay("mapMeasure", MEASURE_OF[v][howOf(model.measure)], SOURCE), "What to map");
+  const howToggle = segmented(measureBox.node(), [
+    { value: "total", label: "Total" }, { value: "capita", label: "Per capita" },
+  ], (v) => actions.setDisplay("mapMeasure", MEASURE_OF[whatOf(model.measure)][v], SOURCE), "Total or per capita");
 
   const svg = root.append("svg").attr("class", "tm-svg").attr("role", "img");
   const gTiles = svg.append("g").attr("class", "tm-tiles");
@@ -168,16 +190,12 @@ export function create(el, { data, actions, hover }) {
     if (event.key === "Escape" && regionMode) setRegionMode(false);
   });
 
-  function pickRegion(r, additive) {
+  // Click a region to add it; click a selected region again to remove it. Several can be
+  // selected, and region mode stays on until the user turns it off.
+  function pickRegion(r) {
     const cur = model.pickedCodes;
     const all = r.states.every((s) => cur.includes(s));
-    if (additive) {
-      actions.setRegion(all ? cur.filter((s) => !r.states.includes(s)) : [...new Set([...cur, ...r.states])], SOURCE);
-      return;                                    // stay in region mode to pick more
-    }
-    const exact = all && cur.length === r.states.length;
-    setRegionMode(false);
-    actions.setRegion(exact ? [] : r.states, SOURCE);
+    actions.setRegion(all ? cur.filter((s) => !r.states.includes(s)) : [...new Set([...cur, ...r.states])], SOURCE);
   }
 
   // Fill = the region's cells (each tile plus half the gap around it); edge = its outline.
@@ -346,7 +364,7 @@ export function create(el, { data, actions, hover }) {
       if (isClick) {
         if (regionMode) {
           const r = regionAt(px, py);
-          if (r) pickRegion(r, additive);
+          if (r) pickRegion(r);
         } else {
           const d = tileAt(px, py);
           if (d) actions.clickRegion(d.code, additive, SOURCE);
@@ -567,7 +585,8 @@ export function create(el, { data, actions, hover }) {
         measureTitle: `${m.title}, ${period}`,
       };
 
-      measureToggle.set(measure);
+      whatToggle.set(whatOf(measure));
+      howToggle.set(howOf(measure));
       nbrBtn.classed("is-on", model.withNeighbors).attr("aria-pressed", model.withNeighbors);
       nbrNote.text(model.withNeighbors ? "Neighbors share a real border · touching tiles may not" : "");
       cancelHover();
