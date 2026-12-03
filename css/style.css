@@ -262,9 +262,14 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 
 /* ---- C. State map ---------------------------------------------------------- */
 .tm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-/* One row: [+ Neighbors] [Select regions] [Breaches | People affected] [Total | Per capita].
-   The two toggles are one group, so on a narrow screen they wrap together onto a second row. */
+/* One row: [+ Neighbors] [Select regions] ... | ... [Breaches | People affected] [Total | Per capita].
+   The toggles are pushed right and a thin grey line sits centered in the space between.
+   On a narrow screen the toggles wrap onto a second row (still right-aligned) and the
+   line is hidden (tileMap.js sets .is-wrapped). */
+.tm-toolbar .tm-sep { flex: none; width: 1px; height: 18px; background: #d3d8df; margin: 0 auto; }
 .tm-toolbar .tm-measure { display: flex; align-items: center; gap: 4px; }
+.tm-toolbar.is-wrapped .tm-sep { display: none; }
+.tm-toolbar.is-wrapped .tm-measure { margin-left: auto; }
 .tm-toolbar .tm-measure .seg { margin-left: 0; }
 .tm-toolbar .seg button { padding: 3px 4px; font-size: 11px; }
 .tm-toolbar .tm-btn { padding: 3px 4px; font-size: 11px; }
@@ -408,6 +413,9 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 .sz-axis .tk .t { opacity: 0; transition: opacity .2s; }
 .sz-axis .tk.is-labeled .t { opacity: 1; }
 .sz-axis .base { stroke: #c3c9d2; }
+/* Axis break between 0 and 500 (linear → log) */
+.sz-axis .brk rect { fill: var(--panel-bg); }
+.sz-axis .brk path { fill: none; stroke: #9aa3af; stroke-width: 1.2; }
 /* Scroll bar while zoomed: track + thumb (the visible window) */
 .sz-scroll .track { fill: #eceef1; }
 .sz-scroll .selection { fill: #9aa7b8; fill-opacity: .9; stroke: none; rx: 3; cursor: grab; }

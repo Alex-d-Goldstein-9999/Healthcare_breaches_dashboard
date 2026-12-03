@@ -121,6 +121,9 @@ export function create(el, { data, actions, hover }) {
   const MEASURE_OF = { breaches: { total: "count", capita: "perMillion" }, people: { total: "people", capita: "peoplePerResident" } };
   const whatOf = (m) => (m === "count" || m === "perMillion" ? "breaches" : "people");
   const howOf = (m) => (m === "count" || m === "people" ? "total" : "capita");
+  // Thin grey line centered between the buttons and the toggles; hidden when the
+  // toggles wrap onto their own row (narrow screens).
+  const sep = toolbar.append("span").attr("class", "tm-sep").attr("aria-hidden", "true");
   const measureBox = toolbar.append("div").attr("class", "tm-measure");
   const whatToggle = segmented(measureBox.node(), [
     { value: "breaches", label: "Breaches" }, { value: "people", label: "People affected" },
@@ -128,6 +131,13 @@ export function create(el, { data, actions, hover }) {
   const howToggle = segmented(measureBox.node(), [
     { value: "total", label: "Total" }, { value: "capita", label: "Per capita" },
   ], (v) => actions.setDisplay("mapMeasure", MEASURE_OF[whatOf(model.measure)][v], SOURCE), "Total or per capita");
+
+  const fitToolbar = () => {
+    toolbar.classed("is-wrapped", false);
+    const wrapped = measureBox.node().offsetTop > nbrBtn.node().offsetTop + 2;
+    toolbar.classed("is-wrapped", wrapped);
+  };
+  new ResizeObserver(fitToolbar).observe(toolbar.node());
 
   const svg = root.append("svg").attr("class", "tm-svg").attr("role", "img");
   const gTiles = svg.append("g").attr("class", "tm-tiles");
