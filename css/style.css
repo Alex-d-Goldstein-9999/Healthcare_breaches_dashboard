@@ -337,4 +337,34 @@ body {
 .rk-val { text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
 .tm-caption { margin: 0; font-size: 11px; color: var(--muted); }
 
+/* ---- D. Storage heatmap ---------------------------------------------------- */
+.hm-header { flex-wrap: wrap; }
+.hm-header .seg { margin-left: auto; }
+.hm-body { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.hm-svg { display: block; overflow: visible; }
+.hm-hit { fill: transparent; cursor: pointer; }
+.hm-row.is-hover .hm-hit { fill: #f2f5f9; }
+.hm-label { font-size: 12px; fill: var(--ink); }
+.hm-row.is-picked .hm-label { font-weight: 700; }
+.hm-cell.is-faded { opacity: .35; }
+.hm-cell.is-hover { stroke: #111827; stroke-width: 1.5; }
+.hm-pick-casing, .hm-pick { fill: none; stroke: none; pointer-events: none; }
+.hm-row.is-picked .hm-pick-casing { stroke: #fff; stroke-width: 5; }
+.hm-row.is-picked .hm-pick { stroke: #111827; stroke-width: 2; }
+.hm-bar { fill: #8fa9cf; pointer-events: none; }
+.hm-row.is-picked .hm-bar { fill: #1f4e8c; }
+.hm-bar-label { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.hm-year { font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.hm-tick { stroke: #b8bfc9; stroke-width: 1; }
+.hm-label, .hm-cell { pointer-events: none; }
+.hm-year.is-faded { fill: #c4c4c4; }
+.hm-year.is-hover { fill: var(--ink); font-weight: 600; }
+.tm-legend .lg-key-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hm-faded-swatch { background: #5f82b8; opacity: .35; }
+.hm-foot { margin: 0; font-size: 11px; color: var(--muted); }
+.hm-empty {
+  position: absolute; inset: 30% 0 auto; text-align: center; color: var(--muted);
+  background: rgba(255,255,255,.85); padding: 8px; pointer-events: none;
+}
+
 .app-footer { padding: 0 20px 20px; color: var(--muted); font-size: 12px; }
