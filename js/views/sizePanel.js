@@ -654,7 +654,8 @@ export function create(el, { data, actions, hover }) {
       tabs.set(tab);
       dist.style("display", tab === "distribution" ? null : "none");
       conc.style("display", tab === "concentration" ? null : "none");
-      zoomBtns.style("display", tab === "distribution" ? null : "none");
+      // Hidden but still taking up its space, so the tabs stay put when switching.
+      zoomBtns.style("visibility", tab === "distribution" ? null : "hidden");
       const nMarked = state.selectedBreaches.length;
       clearMarks.style("display", nMarked ? null : "none").text(`Deselect all (${nMarked})`);
       empty.style("display", rows.length ? "none" : null);
