@@ -13,10 +13,12 @@
 //     its ends) or jumps (click the track). Dots get bolder and a bit larger as you zoom in.
 //   - Hover picks the nearest breach within a few px.
 //   - Click breaches to mark them (several allowed; state.selectedBreaches; G highlights
-//     their rows and scrolls to the newest); click one again to unmark it. "Deselect all" (left of the zoom buttons)
-//     appears while any are marked. Clicking anywhere else in the lanes clears the size filter.
-//   - Drag across the lanes to set the size filter; it snaps outward to round numbers
-//     (500, 1k, 2k, 5k…), and a tooltip shows the range and how many breaches it holds.
+//     their rows and scrolls to the newest); click one again to unmark it. "Deselect all"
+//     (left of the zoom buttons) appears while any are marked. Clicking anywhere else in
+//     the lanes clears the size filter.
+//   - Drag across the lanes to set the size filter; it snaps outward to round numbers:
+//     1k, 2k, 5k… unzoomed; zoomed, to the tick marks on screen (every 100 people around
+//     15k at full zoom). A tooltip shows the range and how many breaches it holds.
 //   - Click an entity type's name area to add it to the filter, click it again to remove it
 //     (no Shift needed); grey band on hover, blue band when selected.
 // Concentration: share of all victims (people affected) that the largest breaches account
@@ -39,10 +41,18 @@ const AXIS_MIN = 350;          // axis start: puts the 500s ~9–12px inside the
 // Axis position of a size (log10), and back.
 const T = (v) => Math.log10(Math.max(v, AXIS_MIN));
 const Tinv = (u) => 10 ** u;
-// Brush snap points. The low end snaps to the axis start, which means "from 0" in the
-// filter (every breach is 500+).
+// Brush snap points when not zoomed: 1-2-5 steps. The low end snaps to the axis start,
+// which means "from 0" in the filter (every breach is 500+).
 const NICE = [AXIS_MIN];
 for (let e = 3; e <= 8; e++) for (const m of [1, 2, 5]) if (m * 10 ** e <= SIZE_MAX) NICE.push(m * 10 ** e);
+// Round values between a and b: the axis's tick marks (and, when zoomed, the brush's snap
+// points). Many decades -> 1-2-5 steps; a narrow zoomed window -> finer linear steps
+// (e.g. every 100 people around 15k at full zoom).
+function roundTicks(a, b, count = 40) {
+  let t = d3.scaleLog().domain([a, b]).ticks(count).filter((v) => v >= a && v <= b);
+  if (t.length > count * 1.5) t = t.filter((v) => [1, 2, 5].includes(+String(v / 10 ** Math.floor(Math.log10(v))).slice(0, 3)));
+  return t.map((v) => +v.toPrecision(10));
+}
 const HOVER_DELAY = 250;
 const PICK_RADIUS = 9;         // px: hover/click picks the nearest dot within this distance
 const LANE_H = 26;
@@ -166,14 +176,25 @@ export function create(el, { data, actions, hover }) {
     frame = requestAnimationFrame(() => { frame = null; drawFrame(); });
   }
 
-  // ----- Size brush (outward snapping to round numbers) -----
+  // ----- Size brush (outward snapping to round numbers; finer when zoomed) -----
   const brush = d3.brushX();
-  const snapDown = (v) => NICE.filter((n) => n <= v * 1.0001).at(-1) ?? AXIS_MIN;
-  const snapUp = (v) => NICE.find((n) => n >= v * 0.9999) ?? SIZE_MAX;
+  // Snap points: unzoomed, the 1-2-5 steps; zoomed, the tick marks on screen, plus ticks of
+  // the same spacing just past each edge (so a drag to the edge still snaps nearby), with
+  // the 1-2-5 steps as a last resort.
+  function snapPoints() {
+    if (transform.k <= 1.001) return NICE;
+    const [a, b] = [invX(M.left), invX(M.left + geo.PW)];
+    const r = (b / a) ** 0.25;
+    const edge = roundTicks(a / r, b * r, 60).filter((v) => v < a || v > b);
+    return [...new Set([...NICE, ...roundTicks(a, b), ...edge])].sort((p, q) => p - q);
+  }
   function snap([p0, p1]) {
-    const lo = snapDown(invX(p0));
-    let hi = snapUp(invX(p1));
-    if (hi <= lo) hi = NICE[Math.min(NICE.indexOf(lo) + 1, NICE.length - 1)];
+    const pts = snapPoints();
+    const v0 = invX(p0);
+    const v1 = invX(p1);
+    const lo = pts.filter((n) => n <= v0 * 1.000001).at(-1) ?? AXIS_MIN;
+    let hi = pts.find((n) => n >= v1 * 0.999999) ?? SIZE_MAX;
+    if (hi <= lo) hi = pts.find((n) => n > lo) ?? SIZE_MAX;
     return [lo, hi];
   }
   const toFilter = ([lo, hi]) => {
@@ -498,8 +519,7 @@ export function create(el, { data, actions, hover }) {
   function drawAxis() {
     const { PW, plotBottom } = geo;
     const [a, b] = [invX(M.left), invX(M.left + PW)];
-    let cands = d3.scaleLog().domain([a, b]).ticks(40).filter((v) => v >= a && v <= b);
-    if (cands.length > 60) cands = cands.filter((v) => [1, 2, 5].includes(+String(v / 10 ** Math.floor(Math.log10(v))).slice(0, 3)));
+    const cands = roundTicks(a, b);
     const lead = (v) => Math.round(v / 10 ** Math.floor(Math.log10(v)) * 1000) / 1000;
     // Significant digits (600 → 1, 550 → 2, 555 → 3): rounder numbers get labels first when zoomed in.
     const sig = (v) => String(Math.round(v)).replace(/0+$/, "").length;

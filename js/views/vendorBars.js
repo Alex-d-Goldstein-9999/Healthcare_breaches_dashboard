@@ -242,16 +242,29 @@ export function create(el, { data, actions }) {
         const [bx0, bx1] = mk.group === "vendor" ? [1, inner - 1] : [inner + 1, W - 1];
         mg.append("path").attr("class", "vb-bracket")
           .attr("d", `M${bx0},${bar.y - 4} V${bar.y - 9} H${bx1} V${bar.y - 4}`);
-        const label = mg.append("text").attr("class", "vb-marklabel")
-          .attr("x", mk.group === "vendor" ? 0 : W).attr("y", bar.y - 13)
+        // The label marks / unmarks that breach (same as clicking its dot in E or its row in
+        // the table): blue highlight here, blue row in the table, ring in E.
+        const link = mg.append("g").attr("class", "vb-marklink")
+          .classed("is-marked", m.largestMarked)
+          .attr("role", "button").attr("tabindex", 0)
+          .attr("aria-pressed", m.largestMarked)
+          .on("click", () => actions.toggleBreach(mk.id, SOURCE))
+          .on("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); actions.toggleBreach(mk.id, SOURCE); }
+          });
+        const hit = link.append("rect").attr("class", "vb-markhit").attr("rx", 3);
+        const label = link.append("text").attr("class", "vb-marklabel")
+          .attr("x", mk.group === "vendor" ? 3 : W - 3).attr("y", bar.y - 14)
           .attr("text-anchor", mk.group === "vendor" ? "start" : "end");
         // "1 breach (Conduent Business Services, NJ): 46% of people"; shorten the name to fit.
         const where = mk.state ? `, ${mk.state}` : "";
         const text = (name) => `1 breach (${name}${where}): ${pct1(mk.share)} of people`;
         for (let k = mk.name.length; k >= 3; k--) {
           label.text(text(k === mk.name.length ? mk.name : `${mk.name.slice(0, k).trimEnd()}…`));
-          if (label.node().getComputedTextLength() <= W) break;
+          if (label.node().getComputedTextLength() <= W - 6) break;
         }
+        const bb = label.node().getBBox();
+        hit.attr("x", bb.x - 3).attr("y", bb.y - 1.5).attr("width", bb.width + 6).attr("height", bb.height + 3);
       }
 
       // US tick: white casing + dark line, "US 35%" underneath (kept inside the bar's width).
@@ -287,11 +300,12 @@ export function create(el, { data, actions }) {
       const top = d3.greatest(rows, (d) => d.people);
       const share = top && totP ? top.people / totP : 0;
       const largest = top && rows.length >= 2 && share >= MARK_MIN
-        ? { group: top.vendor ? "vendor" : "direct", share, name: shortName(top.name), state: top.state }
+        ? { id: top.id, group: top.vendor ? "vendor" : "direct", share, name: shortName(top.name), state: top.state }
         : null;
 
       model = {
         sel, us, totN, totP, usTotN, usTotP, regionOn, largest,
+        largestMarked: largest ? state.selectedBreaches.includes(largest.id) : false,
         vendorFilter: state.filters.vendor,
         usShareN: usTotN ? us.vendor.n / usTotN : 0,
         usShareP: usTotP ? us.vendor.p / usTotP : 0,

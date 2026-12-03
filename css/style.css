@@ -405,6 +405,15 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 .vb-divider { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 3 2; pointer-events: none; }
 .vb-bracket { fill: none; stroke: #777; stroke-width: 1; }
 .vb-marklabel { font-size: 11px; fill: #555; }
+/* Clicking the largest-breach label marks that breach (blue = marked, like table rows). */
+.vb-marklink { cursor: pointer; }
+.vb-marklink:focus { outline: none; }
+.vb-markhit { fill: transparent; }
+.vb-marklink:hover .vb-markhit, .vb-marklink:focus-visible .vb-markhit { fill: #f0f0f0; }
+.vb-marklink:hover .vb-marklabel { fill: var(--ink); text-decoration: underline; }
+.vb-marklink.is-marked .vb-markhit { fill: #dbe7f7; }
+.vb-marklink.is-marked:hover .vb-markhit { fill: #cfdff4; }
+.vb-marklink.is-marked .vb-marklabel { fill: #1f3f6e; font-weight: 600; }
 .vb-us line { pointer-events: none; }
 .vb-us .casing { stroke: #fff; stroke-width: 4; }
 .vb-us .tick { stroke: #1f2937; stroke-width: 2; }
