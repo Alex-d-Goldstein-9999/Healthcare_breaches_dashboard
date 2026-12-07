@@ -46,7 +46,9 @@ const CARD_PAD = 4;
 const TITLE = 30;
 const AXIS = 22;
 const CARD_GAP = 10;
-const PLOT_H = [120, 84, 96];
+const PLOT_H = [120, 84, 96];   // natural plot heights; extra row height is shared out in proportion
+const PLOT_H_SUM = PLOT_H.reduce((s, h) => s + h, 0);
+const NATURAL_H = PLOT_H_SUM + PLOT_H.length * (CARD_PAD + TITLE + AXIS) + (PLOT_H.length - 1) * CARD_GAP;
 
 const fmtPeople = (n) => d3.format(".3~s")(n).replace("G", "B");
 const fmtAxisCount = (n) => (n >= 1e4 ? d3.format("~s")(n) : d3.format(",")(n));
@@ -158,7 +160,8 @@ export function create(el, { data, actions, hover }) {
   const keyOf = (unit) => (unit === "year" ? (d) => d.year : (d) => d.quarter);
 
   // ----- DOM: one SVG for the charts, HTML rows on top for titles, legends and controls -----
-  const wrap = d3.select(body).append("div").attr("class", "tl-wrap");
+  d3.select(body).classed("tl-body", true);
+  const wrap = d3.select(body).append("div").attr("class", "tl-wrap").style("min-height", `${NATURAL_H}px`);
   const svg = wrap.append("svg").attr("class", "tl-svg");
   const gRoot = svg.append("g");
   const gCards = gRoot.append("g").attr("class", "tl-cards");
@@ -392,9 +395,14 @@ export function create(el, { data, actions, hover }) {
     const W = width - M.left - M.right;
     const { periods, agg, unit, range } = model;
 
-    // Card geometry
+    // Card geometry. The charts take at least their natural height; when the row is taller
+    // (the States panel beside it sets the row height), the extra goes to the three plots in
+    // proportion, so no blank space is left under the timeline. The SVG is absolutely
+    // positioned, so stretching it never makes the row itself taller.
+    const extra = Math.max(0, Math.floor(wrap.node().clientHeight - NATURAL_H));
     let t = 0;
-    const cards = PLOT_H.map((h) => {
+    const cards = PLOT_H.map((h0) => {
+      const h = h0 + Math.floor((extra * h0) / PLOT_H_SUM);
       const c = { top: t, plotTop: t + CARD_PAD + TITLE };
       c.plotBottom = c.plotTop + h;
       c.bottom = c.plotBottom + AXIS;
@@ -406,7 +414,6 @@ export function create(el, { data, actions, hover }) {
     svg.attr("width", width).attr("height", height);
     gRoot.attr("transform", `translate(${M.left},0)`);
     rows.forEach((r, i) => r.style("top", `${cards[i].top + CARD_PAD}px`).style("left", `${M.left}px`).style("width", `${W}px`));
-    wrap.style("height", `${height}px`);
 
     const x = d3.scaleUtc().domain([periods[0].start, periods.at(-1).end]).range([0, W]);
     layout = { x, W, top: 0, bottom: height, y1: null, cards };

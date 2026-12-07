@@ -1,4 +1,4 @@
-/* Healthcare Data Breach Explorer: layout and shared styles.
+/* Vital Leaks: layout and shared styles.
    Colors live here as CSS variables and in js/constants.js (for D3 code). Keep them in sync. */
 
 :root {
@@ -9,6 +9,15 @@
   --panel-bg: #ffffff;
   --page-bg: #f6f6f4;
   --accent: #3b6fb6;        /* also "direct" (no vendor) */
+  /* Bars that repeat the map/heatmap measure (ranked list, heatmap margin bars): from the
+     teal ramp in constants.js (COLORS.seq). */
+  --seq-bar: #72b8af;
+  --seq-bar-strong: #4a9088;
+  --seq-bar-picked: #12605a;
+  /* Hover and selected rows, used by every view. */
+  --hover-bg: #f0f0f0;
+  --picked-bg: #dbe7f7;
+  --picked-hover-bg: #cfdff4;
   --vendor: #e07b39;        /* vendor-involved */
   --chip-bg: #eaf0f8;
   --chip-ink: #1f3f6e;
@@ -29,6 +38,7 @@ body {
 
 .app-header { padding: 16px 20px 4px; }
 .app-header h1 { margin: 0; font-size: 22px; }
+.app-header .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 
 .status { margin: 20px; padding: 14px 16px; background: #fff; border: 1px solid var(--rule); border-radius: var(--radius); }
 .status.error { border-color: #d9534f; background: #fdf2f2; }
@@ -227,8 +237,9 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 
 /* ---- B. Timeline ---------------------------------------------------------- */
 .tl-header .seg { margin-left: auto; }
-.tl-wrap { position: relative; }
-.tl-svg { display: block; overflow: visible; }
+.tl-body { display: flex; flex-direction: column; }
+.tl-wrap { position: relative; flex: 1 1 auto; }
+.tl-svg { position: absolute; top: 0; left: 0; display: block; overflow: visible; }
 .tl-row {
   position: absolute; height: 26px; display: flex; align-items: center; gap: 10px;
   pointer-events: none; font-size: 13px;
@@ -335,17 +346,18 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
   width: 100%; border: 0; background: none; padding: 1px 0; border-radius: 4px;
   font: inherit; font-size: 12px; line-height: 1.25; color: var(--ink); text-align: left; cursor: pointer;
 }
-.rk-row:hover, .rk-row.is-hover { background: #f2f5f9; }
+.rk-row:hover, .rk-row.is-hover { background: var(--hover-bg); }
 .rk-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.rk-row.is-picked { background: var(--chip-bg); font-weight: 700; }
+.rk-row.is-picked { background: var(--picked-bg); font-weight: 700; }
+.rk-row.is-picked:hover, .rk-row.is-picked.is-hover { background: var(--picked-hover-bg); }
 .rk-rank { text-align: right; padding-right: 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rk-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
 .rk-tag { margin-left: 4px; color: var(--muted); font-size: 10px; font-weight: 400; }
 .rk-bar { position: relative; height: 8px; margin-right: 8px; }
 .rk-head .rk-bar { height: 14px; }
-.rk-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #8fa9cf; border-radius: 0 3px 3px 0; }
-.rk-row.is-neighbor .rk-fill { background: #5f82b8; }
-.rk-row.is-picked .rk-fill { background: #1f4e8c; }
+.rk-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--seq-bar); border-radius: 0 3px 3px 0; }
+.rk-row.is-neighbor .rk-fill { background: var(--seq-bar-strong); }
+.rk-row.is-picked .rk-fill { background: var(--seq-bar-picked); }
 .rk-us { position: absolute; top: -3px; bottom: -3px; width: 1px; background: #6b7280; }
 .rk-us-label { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 10px; }
 .rk-val { text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
@@ -359,9 +371,9 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 .hm-hit { fill: transparent; cursor: pointer; }
 /* Hover = neutral grey band; selected = a clearly blue band (plus the dark frame around
    its cells), so the two never look alike. */
-.hm-row.is-hover .hm-hit { fill: #f0f0f0; }
-.hm-row.is-picked .hm-hit { fill: #dbe7f7; }
-.hm-row.is-picked.is-hover .hm-hit { fill: #cfdff4; }
+.hm-row.is-hover .hm-hit { fill: var(--hover-bg); }
+.hm-row.is-picked .hm-hit { fill: var(--picked-bg); }
+.hm-row.is-picked.is-hover .hm-hit { fill: var(--picked-hover-bg); }
 .hm-label { font-size: 12px; fill: var(--ink); }
 .hm-row.is-picked .hm-label { font-weight: 700; }
 .hm-cell.is-faded { opacity: .35; }
@@ -369,8 +381,8 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 .hm-pick-casing, .hm-pick { fill: none; stroke: none; pointer-events: none; }
 .hm-row.is-picked .hm-pick-casing { stroke: #fff; stroke-width: 5; }
 .hm-row.is-picked .hm-pick { stroke: #111827; stroke-width: 2; }
-.hm-bar { fill: #8fa9cf; pointer-events: none; }
-.hm-row.is-picked .hm-bar { fill: #1f4e8c; }
+.hm-bar { fill: var(--seq-bar); pointer-events: none; }
+.hm-row.is-picked .hm-bar { fill: var(--seq-bar-picked); }
 .hm-bar-label { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .hm-year { font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .hm-tick { stroke: #b8bfc9; stroke-width: 1; }
@@ -378,7 +390,7 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 .hm-year.is-faded { fill: #c4c4c4; }
 .hm-year.is-hover { fill: var(--ink); font-weight: 600; }
 .tm-legend .lg-key-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.hm-faded-swatch { background: #5f82b8; opacity: .35; }
+.hm-faded-swatch { background: var(--seq-bar-strong); opacity: .35; }
 .hm-foot { margin: 0; font-size: 11px; color: var(--muted); }
 .hm-empty {
   position: absolute; inset: 30% 0 auto; text-align: center; color: var(--muted);
@@ -389,7 +401,8 @@ svg text, .sz-stage, .hm-svg, .tm-svg, .tl-svg { -webkit-user-select: none; user
 /* Title stays on one line; a long region name gets an ellipsis (full name on hover). */
 .vb-header h2 { white-space: nowrap; flex: none; }
 .vb-header .panel-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vb-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
+.vb-body { display: flex; flex-direction: column; }
+.vb-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: auto 0 0; padding-top: 10px; }
 .vb-k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .vb-k-vendor { background: #e07b39; }
 .vb-k-direct { background: #3b6fb6; }

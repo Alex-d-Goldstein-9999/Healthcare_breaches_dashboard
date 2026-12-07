@@ -63,10 +63,11 @@ export function create(el, { data, actions }) {
   const note = d3.select(el).select(".panel-header").classed("vb-header", true)
     .append("span").attr("class", "panel-note");
   const root = d3.select(body).classed("vb-body", true);
-  const legend = root.append("div").attr("class", "vb-legend");
   const svg = root.append("svg").attr("class", "vb-svg").attr("role", "img")
     .attr("aria-label", "Share of breaches and of people affected with and without a vendor involved");
   const empty = root.append("div").attr("class", "hm-empty").text("No breaches match these filters.");
+  // Legend at the bottom of the panel, in line with the Breach size legend beside it.
+  const legend = root.append("div").attr("class", "vb-legend");
   const tip = tooltip();
 
   let model = null;

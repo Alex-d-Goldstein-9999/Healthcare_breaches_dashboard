@@ -4,8 +4,10 @@
 export const COLORS = {
   vendor: "#e07b39",   // vendor-involved
   direct: "#3b6fb6",   // no vendor
-  // Sequential light-to-dark blue for the tile map and heatmap.
-  seq: ["#f1f5fb", "#9cb9dd", "#1f4e8c"],
+  // Sequential light-to-dark teal for the tile map and heatmap. Teal, not blue, so "more"
+  // never looks like "no vendor" (blue) or a selection (light blue). Same lightness steps
+  // as the old blue ramp, so the label-color and fade thresholds still hold.
+  seq: ["#eef7f6", "#7cc2b9", "#12605a"],
   // Size classes for timeline panel 2, darkest = largest (stacked at the base).
   size: {
     "1M+": "#3f2a78",
