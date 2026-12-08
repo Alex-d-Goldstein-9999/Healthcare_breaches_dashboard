@@ -1,6 +1,10 @@
 # Healthcare Data Breach Explorer
 
-## Run it locally
+## Visit the hosted dashboard at:
+https://alex-d-goldstein-9999.github.io/Healthcare_breaches_dashboard/
+
+
+## Or run it locally
 
 The page has to be served by a local web server; opening `index.html` directly
 (`file://`) won't load the data. No install or build step is needed.
