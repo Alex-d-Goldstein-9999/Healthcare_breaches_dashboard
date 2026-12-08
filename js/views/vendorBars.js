@@ -12,7 +12,7 @@
 // Tasks:  U1T2 (how much of the damage comes through vendors), U2T2, User 3's
 //         "how much harm comes from vendors".
 
-import { setupPanel, tooltip, fmtInt, fmtCompact } from "./_panel.js";
+import { fitHint, setupPanel, tooltip, fmtInt, fmtCompact } from "./_panel.js";
 import { COLORS } from "../constants.js";
 import { regionLabel } from "../filters.js";
 
@@ -62,6 +62,10 @@ export function create(el, { data, actions }) {
   const body = setupPanel(el, "Vendor involvement");
   const note = d3.select(el).select(".panel-header").classed("vb-header", true)
     .append("span").attr("class", "panel-note");
+  // Hint, shown until a bar is clicked; the region name (note) takes precedence.
+  const hint = d3.select(el).select(".panel-header").append("span").attr("class", "panel-note view-hint")
+    .text("Click a bar to filter");
+  const setHint = fitHint(hint.node());
   const root = d3.select(body).classed("vb-body", true);
   const svg = root.append("svg").attr("class", "vb-svg").attr("role", "img")
     .attr("aria-label", "Share of breaches and of people affected with and without a vendor involved");
@@ -317,7 +321,8 @@ export function create(el, { data, actions }) {
       };
 
       const where = regionOn ? regionLabel(state.filters.region, data) : "";
-      note.text(where).attr("title", where || null);
+      note.text(where).attr("title", where || null).style("display", where ? null : "none");
+      setHint(!where && state.filters.vendor === "all");
 
       legend.selectAll("*").remove();
       const keys = [...GROUPS.map((g) => ({ cls: `vb-k-${g.key}`, text: g.label }))];

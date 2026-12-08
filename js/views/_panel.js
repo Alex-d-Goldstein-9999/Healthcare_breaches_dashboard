@@ -6,6 +6,35 @@ export const fmtInt = d3.format(",");
 export const fmtCompact = (n) => (n >= 1e6 ? d3.format(".3~s")(n).replace("G", "B") : d3.format(",")(n));
 export const fmtPct = d3.format(".0%");
 
+// A muted hint next to a panel's title ("Click a row to filter"). Returns set(on, texts):
+// the hint shows only when asked to AND it fits on the title's line without wrapping,
+// overflowing or pushing the panel's controls. texts can list shorter fallbacks, tried in
+// order ("Click a row to filter", "Click to filter"); if none fits, the hint stays hidden.
+export function fitHint(node) {
+  const header = node.parentNode;
+  let want = false;
+  let texts = [node.textContent];
+  const check = () => {
+    node.style.display = "none";
+    if (!want) return;
+    const before = header.getBoundingClientRect().height;
+    for (const t of texts) {
+      node.textContent = t;
+      node.style.display = "";
+      const wraps = header.getBoundingClientRect().height > before + 3;
+      const overflows = header.scrollWidth > header.clientWidth + 1 || node.scrollWidth > node.clientWidth + 1;
+      if (!wraps && !overflows) return;
+      node.style.display = "none";
+    }
+  };
+  new ResizeObserver(check).observe(header);
+  return (on, list) => {
+    want = !!on;
+    if (list) texts = [].concat(list);
+    check();
+  };
+}
+
 // One shared tooltip for the whole page. show(build, event): build(div) fills it using
 // d3 + .text() (never innerHTML, since names come from the data).
 let tooltipDiv = null;

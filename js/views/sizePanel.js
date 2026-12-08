@@ -1,4 +1,5 @@
-// E. Breach size: Distribution and Concentration tabs
+// E. Breach size: Distribution and Top breaches tabs (the second is the concentration curve;
+//    its tab is named for the question it answers: what the top breaches account for)
 //
 // Distribution: one dot per breach on a log axis of people affected. The axis starts a little
 //   below 500 (AXIS_MIN) so the potential placeholders (500/501) sit just inside the plot,
@@ -21,15 +22,20 @@
 //     15k at full zoom). A tooltip shows the range and how many breaches it holds.
 //   - Click an entity type's name area to add it to the filter, click it again to remove it
 //     (no Shift needed); grey band on hover, blue band when selected.
-// Concentration: share of all victims (people affected) that the largest breaches account
-//   for; x = largest breaches as a share of all breaches (log), y = cumulative share of
-//   victims; selection solid, US dashed when a region is picked.
+//   A headline line above the lanes ("Top 1% of breaches (81): 716M people, 64% of all ›")
+//   repeats the Top breaches answer and opens that tab. A hint line under the title reads
+//   "Drag across sizes to filter · Click a type to filter"; each part shows until its filter
+//   is used.
+// Top breaches (concentration): share of all victims (people affected) that the largest
+//   breaches account for; x = largest breaches as a share of all breaches (log), y =
+//   cumulative share of victims; selection solid, US dashed when a region is picked.
+//   Callouts, tooltip and "Reading it" give people counts as well as shares.
 // Reads:  dots: select(["size","entityTypes"]) (ignores its own two filters, so every lane
 //         stays); concentration: select(["size"]) and, with a region, select(["size","region"]).
 // Writes: filters.size, filters.entityTypes; display.sizeTab; selectedBreaches; hover.
 // Tasks:  U1T4, U2T2, U2T3.
 
-import { setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
+import { setupPanel, segmented, tooltip, fmtInt, fmtPct, fmtCompact } from "./_panel.js";
 import { COLORS, ENTITY_TYPES } from "../constants.js";
 import { regionLabel } from "../filters.js";
 
@@ -95,11 +101,17 @@ export function create(el, { data, actions, hover }) {
   const resetBtn = zoomBtns.append("button").attr("type", "button").attr("class", "tm-btn").text("Reset")
     .on("click", () => stage.transition().duration(250).call(zoom.transform, d3.zoomIdentity));
   const tabs = segmented(header.node(), [
-    { value: "distribution", label: "Distribution" }, { value: "concentration", label: "Concentration" },
+    { value: "distribution", label: "Distribution" }, { value: "concentration", label: "Top breaches" },
   ], (v) => actions.setDisplay("sizeTab", v, SOURCE), "Size view");
 
   // ----- Distribution DOM: back SVG (boxes, labels) / canvas (dots) / front SVG (rest) -----
   const dist = d3.select(body).append("div").attr("class", "sz-dist");
+  // Hints on their own line under the title (the header has no room beside it), each shown
+  // until its filter is used. The line keeps its space when both are gone, so nothing jumps.
+  const hintLine = dist.append("div").attr("class", "view-hint sz-hints");
+  // Headline from the Top breaches tab; clicking it opens that tab.
+  const teaser = dist.append("button").attr("type", "button").attr("class", "sz-teaser")
+    .on("click", () => actions.setDisplay("sizeTab", "concentration", SOURCE));
   const stage = dist.append("div").attr("class", "sz-stage");
   const back = stage.append("svg").attr("class", "sz-back");
   const gCards = back.append("g");
@@ -586,7 +598,7 @@ export function create(el, { data, actions, hover }) {
     const people = rows.map((d) => d.people).sort(d3.descending);
     const total = d3.sum(people);
     let acc = 0;
-    return { n: people.length, total, pts: people.map((v, i) => ({ f: (i + 1) / people.length, c: (acc += v) / total, i: i + 1 })) };
+    return { n: people.length, total, pts: people.map((v, i) => { acc += v; return { f: (i + 1) / people.length, c: acc / total, p: acc, i: i + 1 }; }) };
   }
   function drawConc() {
     if (!model) return;
@@ -633,7 +645,7 @@ export function create(el, { data, actions, hover }) {
       s.append("text").attr("class", "cl2");
       return s;
     }).attr("transform", (c) => `translate(${x(at(c.k).f)},${y(at(c.k).c)})`);
-    cg.select(".cv").attr("x", 6).attr("y", 14).text((c) => fmtPct(at(c.k).c));
+    cg.select(".cv").attr("x", 6).attr("y", 14).text((c) => `${fmtPct(at(c.k).c)} · ${fmtCompact(at(c.k).p)} people`);
     cg.select(".cl2").attr("x", 6).attr("y", 26).text((c) => `${c.label} (${fmtInt(c.k)})`);
 
     // Crosshair + tooltip: "Largest 81 breaches (top 1%) affected 64% of victims"
@@ -650,8 +662,8 @@ export function create(el, { data, actions, hover }) {
             .text(`Largest ${fmtInt(k)} ${k === 1 ? "breach" : "breaches"} (top ${d3.format(p.f < 0.01 ? ".2~%" : ".1~%")(p.f)})`);
           const line1 = div.append("div").attr("class", "tt-row");
           line1.append("span").attr("class", "tt-label").text("affected");
-          line1.append("span").attr("class", "tt-value").text(fmtPct(p.c));
-          line1.append("span").attr("class", "tt-label").text(`of victims${model.regionOn ? ` in ${model.selLabel}` : ""}`);
+          line1.append("span").attr("class", "tt-value").text(`${fmtCompact(p.p)} people`);
+          line1.append("span").attr("class", "tt-label").text(`· ${fmtPct(p.c)} of victims${model.regionOn ? ` in ${model.selLabel}` : ""}`);
           if (model.regionOn && us.n) {
             const u = us.pts[Math.max(0, Math.min(us.n, Math.round(p.f * us.n)) - 1)];
             const line2 = div.append("div").attr("class", "tt-row");
@@ -680,6 +692,11 @@ export function create(el, { data, actions, hover }) {
         lorenzSel: lorenz(concRows),
         lorenzUS: regionOn ? lorenz(select(["size", "region"])) : { n: 0, pts: [] },
       };
+      const hints = [
+        !state.filters.size && "Drag across sizes to filter",
+        !state.filters.entityTypes.length && "Click a type to filter",
+      ].filter(Boolean);
+      hintLine.text(hints.join(" · ") || "\u00a0").style("visibility", hints.length ? null : "hidden");
       const tab = state.display.sizeTab;
       tabs.set(tab);
       dist.style("display", tab === "distribution" ? null : "none");
@@ -700,8 +717,16 @@ export function create(el, { data, actions, hover }) {
       const s = model.lorenzSel;
       const top1 = s.n >= 100 ? s.pts[Math.round(s.n * 0.01) - 1] : null;
       cFoot.text(top1
-        ? `Reading it: the largest 1% of breaches (${fmtInt(Math.round(s.n * 0.01))}) affected ${fmtPct(top1.c)} of all victims.`
-        : s.n ? `Reading it: the largest breach affected ${fmtPct(s.pts[0].c)} of all victims.` : "");
+        ? `Reading it: the largest 1% of breaches (${fmtInt(Math.round(s.n * 0.01))}) affected ${fmtCompact(top1.p)} people, ${fmtPct(top1.c)} of all victims.`
+        : s.n ? `Reading it: the largest breach affected ${fmtCompact(s.pts[0].p)} people, ${fmtPct(s.pts[0].c)} of all victims.` : "");
+      // Same headline on the All breaches tab, as a way into Top breaches.
+      // Styled like Vendor involvement's largest-breach link.
+      teaser.style("display", s.n ? null : "none").text("");
+      if (s.n) {
+        const head = top1 ? `Top 1% of breaches (${fmtInt(Math.round(s.n * 0.01))})` : "Largest breach";
+        const pt = top1 ?? s.pts[0];
+        teaser.text(`${head}: ${fmtCompact(pt.p)} people, ${fmtPct(pt.c)} of all ›`);
+      }
 
       drawAll();
       drawConc();

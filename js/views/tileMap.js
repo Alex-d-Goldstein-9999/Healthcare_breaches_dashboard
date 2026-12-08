@@ -28,7 +28,7 @@
 // Note:   values are counted by the reporting organization's state, not where patients live.
 // Tasks:  U3T1, U3T3; picks the region for User 1.
 
-import { setupPanel, segmented, tooltip, fmtInt } from "./_panel.js";
+import { fitHint, setupPanel, segmented, tooltip, fmtInt } from "./_panel.js";
 import { COLORS, CENSUS_REGIONS } from "../constants.js";
 import { regionSets, dateRangeLabel } from "../filters.js";
 import { isAdditive } from "../actions.js";
@@ -107,6 +107,12 @@ export function create(el, { data, actions, hover }) {
   const body = setupPanel(el, "States");
   // Shown only while "+ Neighbors" is on.
   const nbrNote = d3.select(el).select(".panel-header").append("span").attr("class", "panel-note tm-nbr-note");
+  // Hint, shown until a state is picked (and again after clearing). One note at a time: the
+  // neighbors note takes precedence. In region mode, a click picks a whole region.
+  const hint = d3.select(el).select(".panel-header").append("span").attr("class", "panel-note view-hint");
+  const setHint = fitHint(hint.node());
+  const showHint = () => setHint(model && !model.pickedCodes.length && !model.withNeighbors,
+    regionMode ? ["Click a region to filter"] : ["Click or drag across states to filter", "Click or drag to filter"]);
 
   // ----- Toolbar -----
   const root = d3.select(body).classed("tm-body", true);
@@ -194,6 +200,7 @@ export function create(el, { data, actions, hover }) {
     svg.classed("is-region-mode", on);
     cancelHover();
     drawRegions();
+    showHint();
   }
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && regionMode) setRegionMode(false);
@@ -598,6 +605,7 @@ export function create(el, { data, actions, hover }) {
       howToggle.set(howOf(measure));
       nbrBtn.classed("is-on", model.withNeighbors).attr("aria-pressed", model.withNeighbors);
       nbrNote.text(model.withNeighbors ? "Neighbors share a real border · touching tiles may not" : "");
+      showHint();
       cancelHover();
       drawMap();
       drawLegend();

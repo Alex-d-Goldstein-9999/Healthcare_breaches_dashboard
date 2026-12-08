@@ -18,7 +18,7 @@
 //         hover: the hovered cell (location + year), for views that use it.
 // Tasks:  U1T1.
 
-import { setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
+import { fitHint, setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
 import { COLORS, LOCATIONS } from "../constants.js";
 import { regionLabel, dateRangeLabel } from "../filters.js";
 
@@ -75,6 +75,10 @@ export function create(el, { data, actions, hover }) {
   const body = setupPanel(el, "Storage locations");
   const header = d3.select(el).select(".panel-header").classed("hm-header", true);
   const note = header.append("span").attr("class", "panel-note");
+  // Hint next to the title, like the other views: shown until a location is picked; the
+  // region name (note) takes precedence.
+  const hint = header.append("span").attr("class", "panel-note view-hint").text("Click a row to filter");
+  const setHint = fitHint(hint.node());
   // Same setting as the timeline's share chart (display.shareSmooth): flip either, both change.
   const smoothToggle = segmented(header.node(), [
     { value: "raw", label: "Per year" }, { value: "rolling", label: "3-yr rolling" },
@@ -305,7 +309,8 @@ export function create(el, { data, actions, hover }) {
         legendTitle: "Share of each year's breaches listing the location",
       };
 
-      note.text(regionOn ? regionLabel(state.filters.region, data) : "");
+      note.text(regionOn ? regionLabel(state.filters.region, data) : "").style("display", regionOn ? null : "none");
+      setHint(!regionOn && !state.filters.locations.length, ["Click a row to filter", "Click to filter"]);
       smoothToggle.set(smooth);
       const notes = ["A breach can list several locations, so a year can add up to more than 100%."];
       if (win > 1) notes.push("3-yr rolling: each year is pooled with the 2 before it.");

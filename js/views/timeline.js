@@ -27,7 +27,7 @@
 // hover still goes out on the hover channel for views that use it.
 // Tasks:  U1T3, U2T1, U2T4, U3T2.
 
-import { setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
+import { fitHint, setupPanel, segmented, tooltip, fmtInt, fmtPct } from "./_panel.js";
 import { COLORS, SIZE_CLASSES, BREACH_TYPES } from "../constants.js";
 import { quarterInterval, snapRange, regionLabel, dateRangeLabel } from "../filters.js";
 
@@ -130,6 +130,9 @@ export function create(el, { data, actions, hover }) {
   const SOURCE = "timeline";
   const body = setupPanel(el, "Breaches over time");
   const header = d3.select(el).select(".panel-header").classed("tl-header", true);
+  // Hint, shown until a period is picked (and again after it's cleared).
+  const hint = header.append("span").attr("class", "panel-note view-hint").text("Click or drag across years to filter");
+  const setHint = fitHint(hint.node());
   const unitToggle = segmented(header.node(), [
     { value: "year", label: "Years" }, { value: "quarter", label: "Quarters" },
   ], (v) => actions.setDisplay("timeUnit", v, SOURCE), "Time unit");
@@ -567,6 +570,7 @@ export function create(el, { data, actions, hover }) {
       const periods = PERIODS[unit];
       const key = keyOf(unit);
       const rowsIn = select(["dateRange"]);
+      setHint(!state.filters.dateRange, ["Click or drag across years to filter", "Click or drag to filter"]);
       const regionOn = state.filters.region.states.length > 0;
       const smooth = state.display.shareSmooth === "auto"
         ? (regionOn ? "rolling" : "raw") : state.display.shareSmooth;
